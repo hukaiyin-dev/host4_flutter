@@ -145,4 +145,63 @@ void main() {
     expect(source, contains("message.type === 'peer-left'"));
     expect(source, contains('targetPeerId: remotePeerId'));
   });
+
+  test('launch config gives every local player an independent keyboard map', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('function host4MultiplayerKeyboardConfig()'));
+    for (final player in [1, 2, 3, 4]) {
+      for (final button in [
+        'up',
+        'down',
+        'left',
+        'right',
+        'a',
+        'b',
+        'x',
+        'y',
+        'l',
+        'r',
+        'select',
+        'start',
+      ]) {
+        expect(source, contains('input_player${player}_$button'));
+      }
+    }
+    expect(source, contains('...host4MultiplayerKeyboardConfig()'));
+  });
+
+  test('player four uses non-numpad keys for synthetic keyboard input', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains("input_player4_a: 'r'"));
+    expect(source, isNot(contains("input_player4_a: 'num3'")));
+  });
+
+  test('FCEUmm multiplayer exposes its four-player adapter', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('function host4CoreInputConfig(coreName)'));
+    expect(source, contains("if (coreName !== 'fceumm') return {};"));
+    for (final player in [1, 2]) {
+      expect(source, contains("input_libretro_device_p$player: '1'"));
+    }
+    for (final player in [3, 4]) {
+      expect(source, contains("input_libretro_device_p$player: '257'"));
+    }
+    expect(source, contains("input_libretro_device_p5: '513'"));
+    expect(source, contains('...host4CoreInputConfig(coreName)'));
+  });
+
+  test('dispatches every emulator input through the player-aware core API', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('var emulator = current.getEmulator();'));
+    expect(source, contains('emulator.press(button, player'));
+    expect(source, contains('emulator.pressDown(button, player)'));
+    expect(source, contains('emulator.pressUp(button, player)'));
+    expect(source, contains('inputConfig: inputConfig'));
+    expect(source, contains('keyboardCode: keyboardCode'));
+  });
+
 }
