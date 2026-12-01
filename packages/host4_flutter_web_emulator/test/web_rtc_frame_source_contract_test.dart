@@ -10,11 +10,197 @@ void main() {
       source,
       contains('object-fit:contain;image-rendering:pixelated;background:#000'),
     );
-    expect(source, contains('function createPixelPerfectViewerRenderer(canvas)'));
+    expect(
+      source,
+      contains('function createPixelPerfectViewerRenderer(canvas)'),
+    );
     expect(source, contains("canvas.getContext('webgl'"));
     expect(source, contains('gl.NEAREST'));
     expect(source, contains('window.devicePixelRatio'));
     expect(source, contains('renderer.render(bitmap)'));
+  });
+
+  test(
+    'media transport publishes libretro PCM as a non-microphone audio track',
+    () {
+      final source = File('assets/emulator/index.html').readAsStringSync();
+
+      expect(source, contains('createMediaStreamDestination'));
+      expect(source, contains('getAudioTracks'));
+      expect(source, contains('audioPublication'));
+      expect(source, contains('audioPublishedFrames'));
+      expect(source, isNot(contains('getUserMedia(')));
+    },
+  );
+
+  test('output probe exposes the PCM publication health', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(
+      source,
+      contains(
+        'publishedFrames: probe && Number(probe.audioPublishedFrames) || 0',
+      ),
+    );
+    expect(
+      source,
+      contains('trackReady: probe && probe.audioTrackReady === true'),
+    );
+    expect(
+      source,
+      contains('contextState: probe && probe.audioContextState || null'),
+    );
+    expect(source, contains('audioPublishCallbackDiscontinuities'));
+    expect(source, contains('audioPublishScheduleUnderruns'));
+    expect(source, contains('scheduleHorizon: context.currentTime + 0.12'));
+    expect(
+      source,
+      contains('var minimumScheduleLeadSeconds = 0.005'),
+      reason:
+          'Audio scheduling must preserve the PCM timeline across normal '
+          'callback jitter instead of resetting every buffer against now.',
+    );
+    expect(source, contains('var recoveryScheduleLeadSeconds = 0.12'));
+      expect(source, contains('audioPublishPcmEnergy'));
+      expect(source, contains('publisherPcmRms'));
+      expect(source, contains('publisherRemoteAudioPacketsLost'));
+      expect(source, contains('webRtcDataAdaptiveUntil'));
+    expect(source, contains('refreshPublisherAudioPressure'));
+    expect(
+      source,
+      isNot(
+        contains(
+          'if (publication.scheduleHorizon > now + 0.08) {\n'
+          '                publication.scheduleHorizon = now + 0.12;',
+        ),
+      ),
+      reason:
+          'The old 80ms ceiling is lower than the initial 120ms lead, so it '
+          'resets every callback and turns scheduling jitter into playout gaps.',
+    );
+  });
+
+  test('data transport sends source-accurate Float32 PCM packets', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains("'host4-core-audio'"));
+    expect(
+      source,
+      contains("'host4-core-audio', { ordered: true }"),
+      reason: 'PCM audio must preserve every sample independently of the lossy video channel.',
+    );
+    expect(source, contains('function publishPcmAudio(left, right, frameCount)'));
+    expect(source, contains('var pcmBatchFrames = 1920'));
+    expect(source, contains('function createPublisherAudioPeer(peerState)'));
+    expect(source, contains('payload: { pcmAudio: true, description:'));
+    expect(source, contains('if (payload.pcmAudio === true)'));
+    expect(source, contains('packet.setFloat32'));
+    expect(source, contains('pcmSequence'));
+    expect(source, contains('pcmPacketGaps'));
+    expect(source, contains('pcmPeerDrops'));
+    expect(source, contains('function scheduleRemotePcmAudio(packet)'));
+    expect(source, contains('createBuffer(2, frameCount, 48000)'));
+    expect(
+      source,
+      contains(
+        'dataProbe.webRtcPcmAudioSender = publishPcmAudio;\n'
+        '              dataProbe.webRtcPcmAudioActive = true;',
+      ),
+      reason: 'PCM must reserve the shared SCTP link from stale PNG frames.',
+    );
+    expect(source, contains('probe.webRtcPcmAudioActive === true ? 66'));
+    expect(source, contains('var androidReceiver = /Android/i.test(navigator.userAgent)'));
+    expect(source, contains('var targetScheduleLeadSeconds = androidReceiver ? 0.12 : 0.08'));
+    expect(source, contains('var maximumScheduleLeadSeconds = androidReceiver ? 0.24 : 0.16'));
+    expect(source, contains('pcmArrivalP95Ms'));
+    expect(source, contains('pcmScheduleP95Ms'));
+    expect(source, contains('videoDecodeRenderP95Ms'));
+    expect(
+      source,
+      contains('if (state.transport === \'data\') return;'),
+      reason: 'The data transport must never attach an Opus MediaStream track.',
+    );
+  });
+
+  test(
+    'viewer automatically plays the received audio as part of its media session',
+    () {
+      final source = File('assets/emulator/index.html').readAsStringSync();
+
+      expect(
+        source,
+        contains('video.muted = false;\n            var play = video.play();'),
+      );
+      expect(source, contains("reportViewerAudio('audio_playing')"));
+      expect(source, contains('audio_play_blocked'));
+      expect(source, contains('audio_track_ended'));
+      expect(source, contains("webrtc_audio_stats"));
+      expect(source, contains('concealedSamples'));
+      expect(source, contains('silentConcealedSamples'));
+      expect(source, contains('packetsLost'));
+      expect(source, contains("audio_track_after_answer"));
+      expect(source, isNot(contains('viewer.audio_resume_button')));
+      expect(source, isNot(contains('继续声音')));
+    },
+  );
+
+  test('data-channel frames remain below the remote media layer', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('z-index:2147483646'));
+  });
+
+  test('positive debug capture pacing throttles data frames too', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('probe.webRtcDataLastSentAt'));
+    expect(source, contains('dataFrameMinimumInterval'));
+  });
+
+  test('audio loss temporarily paces only the data-channel video path', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('webRtcDataAdaptiveIntervalMs = 66'));
+    expect(source, contains('now < Number(probe.webRtcDataAdaptiveUntil)'));
+    expect(source, contains('Promise.all(publisherPeers.map(function (peer)'));
+  });
+
+  test('publisher requests a high-quality audio sender budget', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('function configurePublisherAudioSender(sender)'));
+    expect(source, contains('parameters.encodings[0].maxBitrate = 128000'));
+    expect(source, contains('configurePublisherAudioSender(sender)'));
+  });
+
+  test('stopping a publisher detaches its PCM audio-track callback', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(
+      source,
+      contains('probe.webRtcOnAudioTrack = null'),
+      reason:
+          'A stopped publisher must not leave its old peer/session closure '
+          'reachable from the libretro PCM publisher.',
+    );
+    expect(source, contains('state.audioStream.getTracks().forEach'));
+  });
+
+  test('stopping a viewer detaches the audible remote media immediately', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('state.remoteStream.getTracks().forEach'));
+    expect(source, contains('state.video.pause()'));
+    expect(source, contains('state.video.srcObject = null'));
+    expect(source, contains('state.remoteFrameCanvas.parentNode.removeChild'));
+  });
+
+  test('viewer peer departure closes its independent audio resources', () {
+    final source = File('assets/emulator/index.html').readAsStringSync();
+
+    expect(source, contains('if (state.audioPeer) state.audioPeer.close()'));
+    expect(source, contains('state.audioPeer = null'));
+    expect(source, contains('state.remoteAudioContext.close()'));
   });
 
   test(
@@ -68,8 +254,14 @@ void main() {
             'a scaled, encoded frame cannot be mistaken for arbitrary game art.',
       );
       expect(source, contains('visualLatencyP95Ms'));
-      expect(source, contains('function signalPublisherOffer(peerState, reason)'));
-      expect(source, contains("config.webRtcTransport === 'data' ? 'data' : 'media'"));
+      expect(
+        source,
+        contains('function signalPublisherOffer(peerState, reason)'),
+      );
+      expect(
+        source,
+        contains("config.webRtcTransport === 'data' ? 'data' : 'media'"),
+      );
       expect(source, contains("webrtc_transport_selected"));
       expect(source, contains("host4-core-frames"));
       expect(source, contains("'initial_data_channel_ready'"));
@@ -89,7 +281,7 @@ void main() {
       expect(
         source,
         contains(
-          "state.dataFirstFrameReported = false;\n" 
+          "state.dataFirstFrameReported = false;\n"
           "              var canvas = document.createElement('canvas');",
         ),
         reason:
@@ -100,8 +292,8 @@ void main() {
       expect(
         source,
         contains(
-          "state.transport === 'data' &&\n" 
-          "                  peer.connectionState === 'connected' &&\n" 
+          "state.transport === 'data' &&\n"
+          "                  peer.connectionState === 'connected' &&\n"
           "                  state.dataFramesReceived > 0",
         ),
         reason:
@@ -130,46 +322,60 @@ void main() {
     },
   );
 
-  test('publisher owns join-order player slots and ignores remote player ids', () {
-    final source = File('assets/emulator/index.html').readAsStringSync();
+  test(
+    'publisher owns join-order player slots and ignores remote player ids',
+    () {
+      final source = File('assets/emulator/index.html').readAsStringSync();
 
-    expect(source, contains('function allocateRemotePlayerSlot(peerState)'));
-    expect(source, contains('function releaseRemotePlayerSlot(peerState)'));
-    expect(source, contains('function dispatchRemoteInput(event, peerState)'));
-    expect(source, contains('player: peerState.playerSlot'));
-    expect(source, contains('assignedPlayerSlot: null'));
-    expect(source, contains('state.assignedPlayerSlot = Number.isInteger(metadata.playerSlot)'));
-    expect(source, contains("remote_player_slot_unavailable"));
-    expect(source, contains('function createPublisherPeer(remotePeerId)'));
-    expect(source, contains("message.type === 'peer-joined'"));
-    expect(source, contains("message.type === 'peer-left'"));
-    expect(source, contains('targetPeerId: remotePeerId'));
-  });
+      expect(source, contains('function allocateRemotePlayerSlot(peerState)'));
+      expect(source, contains('function releaseRemotePlayerSlot(peerState)'));
+      expect(
+        source,
+        contains('function dispatchRemoteInput(event, peerState)'),
+      );
+      expect(source, contains('player: peerState.playerSlot'));
+      expect(source, contains('assignedPlayerSlot: null'));
+      expect(
+        source,
+        contains(
+          'state.assignedPlayerSlot = Number.isInteger(metadata.playerSlot)',
+        ),
+      );
+      expect(source, contains("remote_player_slot_unavailable"));
+      expect(source, contains('function createPublisherPeer(remotePeerId)'));
+      expect(source, contains("message.type === 'peer-joined'"));
+      expect(source, contains("message.type === 'peer-left'"));
+      expect(source, contains('targetPeerId: remotePeerId'));
+    },
+  );
 
-  test('launch config gives every local player an independent keyboard map', () {
-    final source = File('assets/emulator/index.html').readAsStringSync();
+  test(
+    'launch config gives every local player an independent keyboard map',
+    () {
+      final source = File('assets/emulator/index.html').readAsStringSync();
 
-    expect(source, contains('function host4MultiplayerKeyboardConfig()'));
-    for (final player in [1, 2, 3, 4]) {
-      for (final button in [
-        'up',
-        'down',
-        'left',
-        'right',
-        'a',
-        'b',
-        'x',
-        'y',
-        'l',
-        'r',
-        'select',
-        'start',
-      ]) {
-        expect(source, contains('input_player${player}_$button'));
+      expect(source, contains('function host4MultiplayerKeyboardConfig()'));
+      for (final player in [1, 2, 3, 4]) {
+        for (final button in [
+          'up',
+          'down',
+          'left',
+          'right',
+          'a',
+          'b',
+          'x',
+          'y',
+          'l',
+          'r',
+          'select',
+          'start',
+        ]) {
+          expect(source, contains('input_player${player}_$button'));
+        }
       }
-    }
-    expect(source, contains('...host4MultiplayerKeyboardConfig()'));
-  });
+      expect(source, contains('...host4MultiplayerKeyboardConfig()'));
+    },
+  );
 
   test('player four uses non-numpad keys for synthetic keyboard input', () {
     final source = File('assets/emulator/index.html').readAsStringSync();
@@ -203,5 +409,4 @@ void main() {
     expect(source, contains('inputConfig: inputConfig'));
     expect(source, contains('keyboardCode: keyboardCode'));
   });
-
 }

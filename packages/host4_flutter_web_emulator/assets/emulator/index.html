@@ -132,12 +132,14 @@
             'if(!host4OutputProbe.pcmBuffer){host4OutputProbe.pcmBuffer=new Float32Array(pcmCapacity*2);host4OutputProbe.pcmCapacityFrames=pcmCapacity;host4OutputProbe.pcmWriteFrame=0;host4OutputProbe.pcmCapturedFrames=0;host4OutputProbe.pcmBufferedFrames=0;}' +
             'var pcmLeft=HEAPF32.subarray(left>>2,(left>>2)+num_frames);' +
             'var pcmRight=HEAPF32.subarray(right>>2,(right>>2)+num_frames);' +
-            'for(var pcmIndex=0;pcmIndex<num_frames;pcmIndex+=1){var pcmFrame=(host4OutputProbe.pcmWriteFrame+pcmIndex)%pcmCapacity;host4OutputProbe.pcmBuffer[pcmFrame*2]=pcmLeft[pcmIndex];host4OutputProbe.pcmBuffer[pcmFrame*2+1]=pcmRight[pcmIndex];}' +
+            'var pcmEnergy=0;var pcmPeak=0;for(var pcmIndex=0;pcmIndex<num_frames;pcmIndex+=1){var pcmFrame=(host4OutputProbe.pcmWriteFrame+pcmIndex)%pcmCapacity;var pcmLeftValue=pcmLeft[pcmIndex];var pcmRightValue=pcmRight[pcmIndex];host4OutputProbe.pcmBuffer[pcmFrame*2]=pcmLeftValue;host4OutputProbe.pcmBuffer[pcmFrame*2+1]=pcmRightValue;pcmEnergy+=pcmLeftValue*pcmLeftValue+pcmRightValue*pcmRightValue;pcmPeak=Math.max(pcmPeak,Math.abs(pcmLeftValue),Math.abs(pcmRightValue));}' +
             'host4OutputProbe.pcmWriteFrame=(host4OutputProbe.pcmWriteFrame+num_frames)%pcmCapacity;' +
             'host4OutputProbe.pcmCapturedFrames+=num_frames;' +
             'host4OutputProbe.pcmBufferedFrames=Math.min(pcmCapacity,host4OutputProbe.pcmBufferedFrames+num_frames);' +
+            'host4OutputProbe.audioPublishPcmEnergy=(host4OutputProbe.audioPublishPcmEnergy||0)+pcmEnergy;host4OutputProbe.audioPublishPcmSamples=(host4OutputProbe.audioPublishPcmSamples||0)+num_frames*2;host4OutputProbe.audioPublishPcmPeak=Math.max(host4OutputProbe.audioPublishPcmPeak||0,pcmPeak);' +
             'host4OutputProbe.mediaTimestampUs=Math.round(host4OutputProbe.pcmCapturedFrames*1000000/pcmRate);' +
             'host4OutputProbe.pcmCaptureAvailable=true;' +
+            'if(host4OutputProbe.publishGameAudio){host4OutputProbe.publishGameAudio(pcmLeft,pcmRight,num_frames);}' +
             '}catch(_){host4OutputProbe.pcmCaptureAvailable=false;}\n';
           source = source.replace(anchor, anchor + instrumentation);
           var textureInstrumentation =
@@ -209,17 +211,35 @@
                 probe.webRtcCaptureTimerActive = false;
                 probe.webRtcCaptureMode = null;
                 probe.webRtcDataFrameSender = null;
+                probe.webRtcPcmAudioSender = null;
+                probe.webRtcPcmAudioActive = false;
+                probe.webRtcOnAudioTrack = null;
               }
             } catch (_) {}
           try { if (state.socket) state.socket.close(); } catch (_) {}
           try { if (state.stream) state.stream.getTracks().forEach(function (track) { track.stop(); }); } catch (_) {}
+          try { if (state.audioStream) state.audioStream.getTracks().forEach(function (track) { track.stop(); }); } catch (_) {}
+          try { if (state.remoteStream) state.remoteStream.getTracks().forEach(function (track) { track.stop(); }); } catch (_) {}
           try { if (state.peer) state.peer.close(); } catch (_) {}
+          try { if (state.audioPeer) state.audioPeer.close(); } catch (_) {}
           try {
             Object.keys(state.peers || {}).forEach(function (peerId) {
               state.peers[peerId].peer.close();
+              if (state.peers[peerId].audioPeer) state.peers[peerId].audioPeer.close();
             });
           } catch (_) {}
+          try {
+            if (state.video) {
+              state.video.pause();
+              state.video.muted = true;
+              state.video.srcObject = null;
+            }
+          } catch (_) {}
+          try { if (state.remoteAudioContext) state.remoteAudioContext.close(); } catch (_) {}
           if (state.video && state.video.parentNode) state.video.parentNode.removeChild(state.video);
+          if (state.remoteFrameCanvas && state.remoteFrameCanvas.parentNode) {
+            state.remoteFrameCanvas.parentNode.removeChild(state.remoteFrameCanvas);
+          }
         }
 
         function reportWebRtc(reason, detail) {
@@ -335,6 +355,7 @@
             // A receiver has one publisher connection. A publisher owns one
             // connection per receiver, keyed by the signalling peer id.
             peer: role === 'viewer' ? new RTCPeerConnection({ iceServers: [] }) : null,
+            audioPeer: null,
             peers: {},
             peerId: null,
             remotePeerId: null,
@@ -344,6 +365,7 @@
             signalReconnectTimer: null,
             signalReconnectAttempt: 0,
             stream: null,
+            audioStream: null,
             captureTrack: null,
             captureTimer: null,
             // WKWebView can queue canvas.captureStream(60) frames before they
@@ -357,6 +379,15 @@
             captureLastEncodedFrames: 0,
             captureRequestedAt: 0,
             video: null,
+            remoteStream: null,
+            viewerAudioState: 'waiting_track',
+            remoteAudioContext: null,
+            remoteAudioScheduleHorizon: 0,
+            remoteFrameCanvas: null,
+            pcmSequence: 0,
+            pcmLastSequence: null,
+            pcmPacketGaps: 0,
+            pcmPeerDrops: 0,
             statsTimer: null,
             latencyProbe: config.webRtcLatencyProbeEnabled === true,
             // Zero is the release latest-frame path: request a new canvas
@@ -381,6 +412,17 @@
             stopped: false
           };
           webRtcPreview = state;
+          function recordTiming(samples, value) {
+            if (!Number.isFinite(value) || value < 0) return;
+            samples.push(value);
+            if (samples.length > 180) samples.shift();
+          }
+          function timingPercentile(samples, fraction) {
+            if (!samples || !samples.length) return 0;
+            var ordered = samples.slice().sort(function (a, b) { return a - b; });
+            return ordered[Math.min(ordered.length - 1,
+              Math.floor((ordered.length - 1) * fraction))];
+          }
           function dispatchRemoteInput(event, peerState) {
             if (!isValidWebRtcInput(event) || !peerState ||
                 !Number.isInteger(peerState.playerSlot)) {
@@ -494,8 +536,52 @@
               { ordered: false, maxRetransmits: 0 }
             );
           }
+          function createPublisherAudioDataChannel(peerState) {
+            if (role !== 'publisher' || state.transport !== 'data' ||
+                !peerState || !peerState.audioPeer) return;
+            peerState.audioChannel = peerState.audioPeer.createDataChannel(
+              'host4-core-audio', { ordered: true }
+            );
+          }
+          function refreshPublisherAudioPressure() {
+            if (role !== 'publisher') return;
+            var publisherPeers = Object.keys(state.peers).map(function (peerId) {
+              return state.peers[peerId] && state.peers[peerId].peer;
+            }).filter(function (peer) {
+              return peer && typeof peer.getStats === 'function';
+            });
+            if (!publisherPeers.length) return;
+            Promise.all(publisherPeers.map(function (peer) {
+              return peer.getStats();
+            })).then(function (reportSets) {
+              if (!active()) return;
+              var totalLost = 0;
+              var highestJitter = 0;
+              var foundAudioFeedback = false;
+              reportSets.forEach(function (reports) {
+                reports.forEach(function (report) {
+                  var isAudio = report && (report.kind === 'audio' || report.mediaType === 'audio');
+                  if (!isAudio || report.type !== 'remote-inbound-rtp') return;
+                  foundAudioFeedback = true;
+                  totalLost += Number(report.packetsLost) || 0;
+                  highestJitter = Math.max(highestJitter, Number(report.jitter) || 0);
+                });
+              });
+              if (!foundAudioFeedback) return;
+              var probe = currentOutputProbe();
+              if (!probe) return;
+              var previousLost = probe.webRtcRemoteAudioPacketsLost;
+              if (Number.isFinite(previousLost) && totalLost > previousLost) {
+                probe.webRtcDataAdaptiveIntervalMs = 66;
+                probe.webRtcDataAdaptiveUntil = Date.now() + 5000;
+              }
+              probe.webRtcRemoteAudioPacketsLost = totalLost;
+              probe.webRtcRemoteAudioJitter = highestJitter;
+            }).catch(function () {});
+          }
           function reportVideoStats() {
             if (!active()) return;
+            refreshPublisherAudioPressure();
             var samples = state.visualLatencySamples.slice().sort(function (a, b) { return a - b; });
             function percentile(fraction) {
               if (!samples.length) return null;
@@ -510,7 +596,6 @@
                 visualLatencyP50Ms: percentile(0.5),
                 visualLatencyP95Ms: percentile(0.95)
               });
-              return;
             }
             var statsPeer = state.peer;
             if (!statsPeer && role === 'publisher') {
@@ -521,14 +606,27 @@
             if (!statsPeer || typeof statsPeer.getStats !== 'function') return;
             statsPeer.getStats().then(function (reports) {
               var videoReport = null;
+              var audioReport = null;
+              var publisherRemoteAudioReport = null;
               reports.forEach(function (report) {
                 var isVideo = report && (report.kind === 'video' || report.mediaType === 'video');
-                if (!isVideo || videoReport) return;
-                if (role === 'viewer' && report.type === 'inbound-rtp') videoReport = report;
-                if (role === 'publisher' && report.type === 'outbound-rtp') videoReport = report;
+                var isAudio = report && (report.kind === 'audio' || report.mediaType === 'audio');
+                if (isVideo && !videoReport) {
+                  if (role === 'viewer' && report.type === 'inbound-rtp') videoReport = report;
+                  if (role === 'publisher' && report.type === 'outbound-rtp') videoReport = report;
+                }
+                if (isAudio && !audioReport) {
+                  if (role === 'viewer' && report.type === 'inbound-rtp') audioReport = report;
+                  if (role === 'publisher' && report.type === 'outbound-rtp') audioReport = report;
+                }
+                if (role === 'publisher' && isAudio &&
+                    report.type === 'remote-inbound-rtp' &&
+                    !publisherRemoteAudioReport) {
+                  publisherRemoteAudioReport = report;
+                }
               });
-              if (!videoReport || !active()) return;
-              reportWebRtc('webrtc_video_stats', {
+              if (!active()) return;
+              if (videoReport) reportWebRtc('webrtc_video_stats', {
                 role: role,
                 framesPerSecond: Number(videoReport.framesPerSecond) || 0,
                 framesDecoded: Number(videoReport.framesDecoded) || 0,
@@ -543,6 +641,60 @@
                 visualLatencySamples: samples.length,
                 visualLatencyP50Ms: percentile(0.5),
                 visualLatencyP95Ms: percentile(0.95)
+              });
+              if (audioReport) reportWebRtc('webrtc_audio_stats', {
+                role: role,
+                packetsSent: Number(audioReport.packetsSent) || 0,
+                packetsReceived: Number(audioReport.packetsReceived) || 0,
+                packetsLost: Number(audioReport.packetsLost) || 0,
+                bytesSent: Number(audioReport.bytesSent) || 0,
+                bytesReceived: Number(audioReport.bytesReceived) || 0,
+                audioLevel: Number(audioReport.audioLevel) || 0,
+                jitter: Number(audioReport.jitter) || 0,
+                jitterBufferDelay: Number(audioReport.jitterBufferDelay) || 0,
+                jitterBufferEmittedCount: Number(audioReport.jitterBufferEmittedCount) || 0,
+                concealedSamples: Number(audioReport.concealedSamples) || 0,
+                silentConcealedSamples: Number(audioReport.silentConcealedSamples) || 0,
+                totalAudioEnergy: Number(audioReport.totalAudioEnergy) || 0,
+                totalSamplesDuration: Number(audioReport.totalSamplesDuration) || 0,
+                publisherCallbackDiscontinuities: role === 'publisher' && currentOutputProbe()
+                  ? Number(currentOutputProbe().audioPublishCallbackDiscontinuities) || 0 : 0,
+                publisherScheduleUnderruns: role === 'publisher' && currentOutputProbe()
+                  ? Number(currentOutputProbe().audioPublishScheduleUnderruns) || 0 : 0,
+                publisherMaxCallbackGapMs: role === 'publisher' && currentOutputProbe()
+                  ? Number(currentOutputProbe().audioPublishMaxCallbackGapMs) || 0 : 0,
+                publisherScheduleLeadMs: role === 'publisher' && currentOutputProbe()
+                  ? Number(currentOutputProbe().audioPublishScheduleLeadMs) || 0 : 0,
+                publisherPcmRms: role === 'publisher' && currentOutputProbe()
+                  ? Math.sqrt((Number(currentOutputProbe().audioPublishPcmEnergy) || 0) /
+                    Math.max(1, Number(currentOutputProbe().audioPublishPcmSamples) || 0)) : 0,
+                publisherPcmPeak: role === 'publisher' && currentOutputProbe()
+                  ? Number(currentOutputProbe().audioPublishPcmPeak) || 0 : 0,
+                publisherRemoteAudioPacketsLost: publisherRemoteAudioReport
+                  ? Number(currentOutputProbe().webRtcRemoteAudioPacketsLost) || 0 : 0,
+                publisherRemoteAudioPacketsReceived: publisherRemoteAudioReport
+                  ? Number(publisherRemoteAudioReport.packetsReceived) || 0 : 0,
+                publisherRemoteAudioJitter: publisherRemoteAudioReport
+                  ? Number(currentOutputProbe().webRtcRemoteAudioJitter) || 0 : 0,
+                publisherDataAdaptiveIntervalMs: role === 'publisher' && currentOutputProbe()
+                  ? Number(currentOutputProbe().webRtcDataAdaptiveIntervalMs) || 0 : 0
+              });
+              if (!audioReport && state.transport === 'data') reportWebRtc('webrtc_audio_stats', {
+                role: role,
+                pcmTransport: true,
+                pcmPacketsSent: Number(state.pcmAudioPacketsSent) || 0,
+                pcmPacketsReceived: Number(state.pcmAudioPacketsReceived) || 0,
+                pcmFramesSent: Number(state.pcmAudioFramesSent) || 0,
+                pcmFramesScheduled: Number(state.pcmAudioFramesScheduled) || 0,
+                pcmDroppedPackets: Number(state.pcmAudioDroppedPackets) || 0,
+                pcmPacketGaps: Number(state.pcmPacketGaps) || 0,
+                pcmPeerDrops: Number(state.pcmPeerDrops) || 0,
+                pcmScheduleUnderruns: Number(state.pcmAudioScheduleUnderruns) || 0,
+                pcmScheduleLeadMs: Number(state.pcmAudioScheduleLeadMs) || 0,
+                pcmArrivalP95Ms: timingPercentile(state.pcmArrivalIntervals || [], 0.95),
+                pcmArrivalMaxMs: timingPercentile(state.pcmArrivalIntervals || [], 1),
+                pcmScheduleP95Ms: timingPercentile(state.pcmScheduleDurations || [], 0.95),
+                videoDecodeRenderP95Ms: timingPercentile(state.videoDecodeRenderDurations || [], 0.95)
               });
             }).catch(function () {});
           }
@@ -657,9 +809,179 @@
             // compression blur on the receiving game page.
             }, 'image/png');
           }
+          function sendPcmAudioPacket(left, right, frameCount) {
+            var sequence = (state.pcmSequence + 1) >>> 0;
+            var buffer = new ArrayBuffer(12 + frameCount * 8);
+            var bytes = new Uint8Array(buffer);
+            bytes[0] = 0x48; // H
+            bytes[1] = 0x34; // 4
+            bytes[2] = 0x50; // P
+            bytes[3] = 0x46; // F
+            var packet = new DataView(buffer);
+            packet.setUint16(4, frameCount, false);
+            packet.setUint16(6, 48000, false);
+            packet.setUint32(8, sequence, false);
+            for (var index = 0; index < frameCount; index += 1) {
+              packet.setFloat32(12 + index * 8, Number(left[index]) || 0, true);
+              packet.setFloat32(16 + index * 8, Number(right[index]) || 0, true);
+            }
+            var sentPeers = 0;
+            Object.keys(state.peers).forEach(function (peerId) {
+              var peerState = state.peers[peerId];
+              var channel = peerState && peerState.audioChannel;
+              if (!channel || channel.readyState !== 'open') return;
+              if (channel.bufferedAmount > 65536) {
+                peerState.pcmPeerDrops = (peerState.pcmPeerDrops || 0) + 1;
+                state.pcmPeerDrops = (state.pcmPeerDrops || 0) + 1;
+                return;
+              }
+              channel.send(buffer);
+              sentPeers += 1;
+            });
+            if (!sentPeers) return false;
+            state.pcmSequence = sequence;
+            state.pcmAudioPacketsSent = (state.pcmAudioPacketsSent || 0) + sentPeers;
+            state.pcmAudioFramesSent = (state.pcmAudioFramesSent || 0) + frameCount * sentPeers;
+            return true;
+          }
+          function publishPcmAudio(left, right, frameCount) {
+            if (!active() || state.transport !== 'data' || !frameCount) return;
+            var pcmBatchFrames = 1920;
+            var pending = state.pcmAudioPending;
+            if (!pending) {
+              pending = {
+                left: new Float32Array(pcmBatchFrames),
+                right: new Float32Array(pcmBatchFrames),
+                frames: 0
+              };
+              state.pcmAudioPending = pending;
+            }
+            for (var sourceIndex = 0; sourceIndex < frameCount; sourceIndex += 1) {
+              pending.left[pending.frames] = Number(left[sourceIndex]) || 0;
+              pending.right[pending.frames] = Number(right[sourceIndex]) || 0;
+              pending.frames += 1;
+              if (pending.frames === pcmBatchFrames) {
+                if (!sendPcmAudioPacket(pending.left, pending.right, pending.frames)) {
+                  pending.frames = 0;
+                  return;
+                }
+                pending.frames = 0;
+              }
+            }
+          }
           if (role === 'publisher' && state.transport === 'data') {
             var dataProbe = currentOutputProbe();
-            if (dataProbe) dataProbe.webRtcDataFrameSender = sendLatestDataFrame;
+            if (dataProbe) {
+              dataProbe.webRtcDataFrameSender = sendLatestDataFrame;
+              dataProbe.webRtcPcmAudioSender = publishPcmAudio;
+              dataProbe.webRtcPcmAudioActive = true;
+            }
+          }
+          function reportViewerAudio(reason, detail) {
+            reportWebRtc(reason, Object.assign({
+              role: 'viewer',
+              playbackState: state.viewerAudioState || 'waiting_track',
+              elementMuted: !!(state.video && state.video.muted)
+            }, detail || {}));
+          }
+          function scheduleRemotePcmAudio(packet) {
+            if (!active() || state.transport !== 'data' || !(packet instanceof ArrayBuffer)) return;
+            var arrivalAt = performance.now();
+            if (Number.isFinite(state.pcmLastArrivalAt)) {
+              state.pcmArrivalIntervals = state.pcmArrivalIntervals || [];
+              recordTiming(state.pcmArrivalIntervals, arrivalAt - state.pcmLastArrivalAt);
+            }
+            state.pcmLastArrivalAt = arrivalAt;
+            var view = new DataView(packet);
+            if (view.byteLength < 12 || view.getUint8(0) !== 0x48 ||
+                view.getUint8(1) !== 0x34 || view.getUint8(2) !== 0x50 ||
+                view.getUint8(3) !== 0x46) return;
+            var frameCount = view.getUint16(4, false);
+            var sampleRate = view.getUint16(6, false);
+            var sequence = view.getUint32(8, false);
+            if (sampleRate !== 48000 || frameCount <= 0 || view.byteLength !== 12 + frameCount * 8) return;
+            var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            var context = state.remoteAudioContext;
+            if (!context || context.state === 'closed') {
+              context = new AudioContextClass({ sampleRate: 48000 });
+              state.remoteAudioContext = context;
+              state.remoteAudioScheduleHorizon = 0;
+            }
+            if (context.state !== 'running') {
+              var resumed = context.resume();
+              if (resumed && typeof resumed.catch === 'function') resumed.catch(function () {});
+              state.pcmAudioDroppedPackets = (state.pcmAudioDroppedPackets || 0) + 1;
+              return;
+            }
+            var now = context.currentTime;
+            var androidReceiver = /Android/i.test(navigator.userAgent);
+            var targetScheduleLeadSeconds = androidReceiver ? 0.12 : 0.08;
+            var maximumScheduleLeadSeconds = androidReceiver ? 0.24 : 0.16;
+            if (state.remoteAudioScheduleHorizon > now + maximumScheduleLeadSeconds) {
+              state.pcmAudioDroppedPackets = (state.pcmAudioDroppedPackets || 0) + 1;
+              return;
+            }
+            if (state.remoteAudioScheduleHorizon < now + 0.008) {
+              state.pcmAudioScheduleUnderruns = (state.pcmAudioScheduleUnderruns || 0) + 1;
+              state.remoteAudioScheduleHorizon = now + targetScheduleLeadSeconds;
+            }
+            if (Number.isInteger(state.pcmLastSequence)) {
+              var missingPackets = (sequence - state.pcmLastSequence - 1) >>> 0;
+              if (missingPackets > 0 && missingPackets < 32) {
+                state.pcmPacketGaps = (state.pcmPacketGaps || 0) + missingPackets;
+                for (var gap = 0; gap < missingPackets; gap += 1) {
+                  var silence = context.createBuffer(2, frameCount, 48000);
+                  var silenceSource = context.createBufferSource();
+                  silenceSource.buffer = silence;
+                  silenceSource.connect(context.destination);
+                  silenceSource.start(state.remoteAudioScheduleHorizon);
+                  state.remoteAudioScheduleHorizon += frameCount / 48000;
+                }
+              }
+            }
+            state.pcmLastSequence = sequence;
+            var scheduleStartedAt = performance.now();
+            var buffer = context.createBuffer(2, frameCount, 48000);
+            var left = buffer.getChannelData(0);
+            var right = buffer.getChannelData(1);
+            for (var index = 0; index < frameCount; index += 1) {
+              left[index] = view.getFloat32(12 + index * 8, true);
+              right[index] = view.getFloat32(16 + index * 8, true);
+            }
+            var source = context.createBufferSource();
+            source.buffer = buffer;
+            source.connect(context.destination);
+            source.start(state.remoteAudioScheduleHorizon);
+            state.pcmScheduleDurations = state.pcmScheduleDurations || [];
+            recordTiming(state.pcmScheduleDurations, performance.now() - scheduleStartedAt);
+            state.remoteAudioScheduleHorizon += frameCount / 48000;
+            state.pcmAudioPacketsReceived = (state.pcmAudioPacketsReceived || 0) + 1;
+            state.pcmAudioFramesScheduled = (state.pcmAudioFramesScheduled || 0) + frameCount;
+            state.pcmAudioScheduleLeadMs = Math.max(0,
+              (state.remoteAudioScheduleHorizon - now) * 1000);
+            state.viewerAudioState = 'pcm_playing';
+          }
+          function bindViewerPcmAudioChannel(channel) {
+            channel.binaryType = 'arraybuffer';
+            channel.onmessage = function (audioFrame) {
+              scheduleRemotePcmAudio(audioFrame.data);
+            };
+          }
+          function installViewerPcmAudioPeer(peer, remotePeerId) {
+            peer.onicecandidate = function (event) {
+              if (event.candidate) {
+                signal({
+                  type: 'signal',
+                  targetPeerId: remotePeerId,
+                  payload: { pcmAudio: true, candidate: event.candidate }
+                });
+              }
+            };
+            peer.ondatachannel = function (event) {
+              if (!active() || event.channel.label !== 'host4-core-audio') return;
+              bindViewerPcmAudioChannel(event.channel);
+            };
           }
           function installPeerHandlers(peer, peerState) {
             peer.onicecandidate = function (event) {
@@ -706,18 +1028,44 @@
               video = document.createElement('video');
               video.id = 'host4-webrtc-viewer';
               video.autoplay = true;
-              video.muted = true;
+              video.muted = false;
               video.playsInline = true;
-              video.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2147483647';
+              video.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2147483646';
               document.body.appendChild(video);
               state.video = video;
             }
-            video.srcObject = event.streams[0];
-            var play = video.play();
-            if (play && typeof play.catch === 'function') play.catch(function (error) {
-              reportWebRtc('webrtc_viewer_play_error', { error: String(error) });
+            var stream = state.remoteStream || new MediaStream();
+            var incoming = event.streams && event.streams[0];
+            var tracks = incoming ? incoming.getTracks() : [event.track];
+            tracks.forEach(function (track) {
+              if (track && !stream.getTracks().some(function (item) { return item.id === track.id; })) {
+                stream.addTrack(track);
+              }
             });
-            reportWebRtc('webrtc_remote_track', { role: role });
+            if (event.track) event.track.onended = function () {
+              try { stream.removeTrack(event.track); } catch (_) {}
+              if (event.track.kind === 'audio') {
+                state.viewerAudioState = 'waiting_track';
+                reportViewerAudio('audio_track_ended', { trackId: event.track.id });
+              }
+            };
+            state.remoteStream = stream;
+            video.dataset.host4StableId = 'viewer.remote_media';
+            video.srcObject = stream;
+            if (event.track && event.track.kind === 'audio') {
+              state.viewerAudioState = 'starting';
+              reportViewerAudio('audio_track_received', { trackId: event.track.id });
+            }
+            video.muted = false;
+            var play = video.play();
+            if (play && typeof play.then === 'function') play.then(function () {
+              state.viewerAudioState = 'playing';
+              reportViewerAudio('audio_playing');
+            }).catch(function (error) {
+              state.viewerAudioState = 'blocked';
+              reportViewerAudio('audio_play_blocked', { error: String(error) });
+            });
+            reportWebRtc('webrtc_remote_track', { role: role, kind: event.track && event.track.kind });
             startVisualLatencyProbe(video);
             };
             peer.ondatachannel = function (event) {
@@ -747,14 +1095,22 @@
                 };
                 return;
               }
+              if (event.channel.label === 'host4-core-audio') {
+                bindViewerPcmAudioChannel(event.channel);
+                return;
+              }
               if (event.channel.label !== 'host4-core-frames') return;
               // A host restart replaces the channel while this viewer page is
               // still alive. Re-announce the first rendered frame so Flutter
               // can dismiss a recoverable connection-error overlay.
+              if (state.remoteFrameCanvas && state.remoteFrameCanvas.parentNode) {
+                state.remoteFrameCanvas.parentNode.removeChild(state.remoteFrameCanvas);
+              }
               state.dataFirstFrameReported = false;
               var canvas = document.createElement('canvas');
-              canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000;z-index:2147483647';
+              canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000;z-index:2147483646';
               document.body.appendChild(canvas);
+              state.remoteFrameCanvas = canvas;
               var renderer = createPixelPerfectViewerRenderer(canvas);
               var fallbackContext = renderer ? null : canvas.getContext('2d', { willReadFrequently: true });
               var markerCanvas = null;
@@ -762,6 +1118,7 @@
               event.channel.binaryType = 'arraybuffer';
               function decodeLatestDataFrame() {
                 if (!active() || state.dataFrameDecoding || !state.pendingDataFrame) return;
+                var decodeStartedAt = performance.now();
                 var frameData = state.pendingDataFrame;
                 state.pendingDataFrame = null;
                 state.dataFrameDecoding = true;
@@ -797,6 +1154,9 @@
                     markerContext.drawImage(bitmap, 0, 0);
                   }
                   bitmap.close();
+                  state.videoDecodeRenderDurations = state.videoDecodeRenderDurations || [];
+                  recordTiming(state.videoDecodeRenderDurations,
+                    performance.now() - decodeStartedAt);
                   state.dataFramesReceived = (state.dataFramesReceived || 0) + 1;
                   if (sentAt !== null) {
                     // Simulator pairs share a clock; on real devices this is
@@ -867,18 +1227,43 @@
               if (configured && typeof configured.catch === 'function') configured.catch(function () {});
             } catch (_) {}
           }
+          function configurePublisherAudioSender(sender) {
+            if (!sender || typeof sender.getParameters !== 'function') return;
+            try {
+              var parameters = sender.getParameters();
+              parameters.encodings = parameters.encodings && parameters.encodings.length
+                ? parameters.encodings : [{}];
+              parameters.encodings[0].maxBitrate = 128000;
+              var configured = sender.setParameters(parameters);
+              if (configured && typeof configured.catch === 'function') configured.catch(function () {});
+            } catch (_) {}
+          }
           function attachPublisherTracks(peerState) {
-            if (!state.stream || peerState.tracksAttached) return;
-            state.stream.getTracks().forEach(function (track) {
-              var sender = peerState.peer.addTrack(track, state.stream);
+            var streams = state.transport === 'data'
+              ? []
+              : [state.stream, state.audioStream];
+            streams.forEach(function (stream) {
+              if (!stream) return;
+              stream.getTracks().forEach(function (track) {
+              var alreadyAttached = peerState.peer.getSenders().some(function (sender) {
+                return sender && sender.track && sender.track.id === track.id;
+              });
+              if (alreadyAttached) return;
+              var sender = peerState.peer.addTrack(track, stream);
               if (track.kind === 'video' && !state.captureSender) state.captureSender = sender;
-              configurePublisherSender(sender);
+              if (track.kind === 'video') configurePublisherSender(sender);
+              if (track.kind === 'audio') configurePublisherAudioSender(sender);
+              });
             });
             peerState.tracksAttached = true;
           }
           function signalPublisherOffer(peerState, reason) {
             if (!active() || role !== 'publisher' || !peerState ||
-                (!state.stream && state.transport !== 'data') || peerState.makingOffer) return;
+                (!state.stream && state.transport !== 'data')) return;
+            if (peerState.makingOffer || peerState.peer.signalingState !== 'stable') {
+              peerState.renegotiatePending = true;
+              return;
+            }
             peerState.makingOffer = true;
             peerState.peer.createOffer().then(function (offer) {
               if (!active()) return null;
@@ -897,6 +1282,10 @@
               reportWebRtc('webrtc_offer_error', { role: role, reason: reason, error: String(error) });
             }).then(function () {
               peerState.makingOffer = false;
+              if (peerState.renegotiatePending && active()) {
+                peerState.renegotiatePending = false;
+                signalPublisherOffer(peerState, 'queued_renegotiation');
+              }
             });
           }
           function closePublisherPeer(remotePeerId) {
@@ -905,6 +1294,37 @@
             delete state.peers[remotePeerId];
             releaseRemotePlayerSlot(peerState);
             try { peerState.peer.close(); } catch (_) {}
+            try { if (peerState.audioPeer) peerState.audioPeer.close(); } catch (_) {}
+          }
+          function createPublisherAudioPeer(peerState) {
+            if (role !== 'publisher' || state.transport !== 'data' ||
+                !peerState || peerState.audioPeer) return;
+            var peer = new RTCPeerConnection({ iceServers: [] });
+            peerState.audioPeer = peer;
+            peer.onicecandidate = function (event) {
+              if (event.candidate) {
+                signal({
+                  type: 'signal',
+                  targetPeerId: peerState.remotePeerId,
+                  payload: { pcmAudio: true, candidate: event.candidate }
+                });
+              }
+            };
+            createPublisherAudioDataChannel(peerState);
+            peer.createOffer().then(function (offer) {
+              if (!active()) return null;
+              return peer.setLocalDescription(offer).then(function () {
+                signal({
+                  type: 'signal',
+                  targetPeerId: peerState.remotePeerId,
+                  payload: { pcmAudio: true, description: peer.localDescription }
+                });
+              });
+            }).catch(function (error) {
+              reportWebRtc('webrtc_pcm_audio_offer_error', {
+                role: role, error: String(error), peerId: peerState.remotePeerId
+              });
+            });
           }
           function createPublisherPeer(remotePeerId) {
             if (!active() || role !== 'publisher' || !remotePeerId || state.peers[remotePeerId]) return;
@@ -914,26 +1334,59 @@
               playerSlot: null,
               inputChannel: null,
               frameChannel: null,
+              audioPeer: null,
+              audioChannel: null,
               tracksAttached: false,
               offered: false,
-              makingOffer: false
+              makingOffer: false,
+              renegotiatePending: false
             };
             state.peers[remotePeerId] = peerState;
             installPeerHandlers(peerState.peer, peerState);
             createPublisherInputChannel(peerState);
             createPublisherDataChannel(peerState);
+            createPublisherAudioPeer(peerState);
             attachPublisherTracks(peerState);
             signalPublisherOffer(peerState, 'receiver_joined');
+          }
+          function startPublisherAudioTrack() {
+            if (!active() || role !== 'publisher') return;
+            if (state.transport === 'data') return;
+            if (!state.audioStream) state.audioStream = new MediaStream();
+            var probe = currentOutputProbe();
+            if (!probe) {
+              setTimeout(startPublisherAudioTrack, 50);
+              return;
+            }
+            probe.webRtcOnAudioTrack = function (track) {
+              if (!active() || !track || !state.audioStream ||
+                  state.audioStream.getAudioTracks().some(function (item) {
+                    return item.id === track.id;
+                  })) return;
+              state.audioStream.addTrack(track);
+              Object.keys(state.peers).forEach(function (peerId) {
+                var peerState = state.peers[peerId];
+                if (peerState) {
+                  attachPublisherTracks(peerState);
+                  signalPublisherOffer(peerState, 'audio_track_ready');
+                }
+              });
+            };
+            if (probe.audioPublication && probe.audioPublication.track) {
+              probe.webRtcOnAudioTrack(probe.audioPublication.track);
+            }
           }
           function startPublisherTrack() {
             if (!active() || role !== 'publisher') return;
             if (state.transport === 'data') {
+              startPublisherAudioTrack();
               Object.keys(state.peers).forEach(function (peerId) {
                 signalPublisherOffer(state.peers[peerId], 'initial_data_channel_ready');
               });
               return;
             }
             if (state.stream) {
+              startPublisherAudioTrack();
               Object.keys(state.peers).forEach(function (peerId) {
                 var peerState = state.peers[peerId];
                 attachPublisherTracks(peerState);
@@ -974,6 +1427,7 @@
                 // encoder backlog into visible stale playback.
                 probe.webRtcCaptureTimerActive = false;
               }
+              startPublisherAudioTrack();
               Object.keys(state.peers).forEach(function (peerId) {
                 attachPublisherTracks(state.peers[peerId]);
               });
@@ -1059,7 +1513,19 @@
             if (!active() || !payload) return;
             try {
               var peer;
-              if (role === 'publisher') {
+              if (payload.pcmAudio === true && role === 'publisher') {
+                var audioPublisherPeer = state.peers[remotePeerId];
+                if (!audioPublisherPeer || !audioPublisherPeer.audioPeer) return;
+                peer = audioPublisherPeer.audioPeer;
+              } else if (payload.pcmAudio === true) {
+                if (!state.audioPeer || state.remotePeerId !== remotePeerId) {
+                  try { if (state.audioPeer) state.audioPeer.close(); } catch (_) {}
+                  state.audioPeer = new RTCPeerConnection({ iceServers: [] });
+                  installViewerPcmAudioPeer(state.audioPeer, remotePeerId);
+                }
+                state.remotePeerId = remotePeerId;
+                peer = state.audioPeer;
+              } else if (role === 'publisher') {
                 var publisherPeer = state.peers[remotePeerId];
                 if (!publisherPeer) return;
                 peer = publisherPeer.peer;
@@ -1086,9 +1552,19 @@
                   signal({
                     type: 'signal',
                     targetPeerId: remotePeerId,
-                    payload: { description: peer.localDescription }
+                    payload: payload.pcmAudio === true
+                      ? { pcmAudio: true, description: peer.localDescription }
+                      : { description: peer.localDescription }
                   });
                   reportWebRtc('webrtc_answer_sent', { role: role });
+                }
+                if (payload.description.type === 'answer' && role === 'publisher') {
+                  var answeredPeer = state.peers[remotePeerId];
+                  if (payload.pcmAudio !== true &&
+                      answeredPeer && answeredPeer.renegotiatePending) {
+                    answeredPeer.renegotiatePending = false;
+                    signalPublisherOffer(answeredPeer, 'audio_track_after_answer');
+                  }
                 }
               } else if (payload.candidate) {
                 await peer.addIceCandidate(payload.candidate);
@@ -1162,7 +1638,13 @@
                   if (role === 'publisher') closePublisherPeer(message.peerId);
                   if (role === 'viewer' && state.remotePeerId === message.peerId) {
                     try { if (state.peer) state.peer.close(); } catch (_) {}
+                    try { if (state.audioPeer) state.audioPeer.close(); } catch (_) {}
+                    try { if (state.remoteAudioContext) state.remoteAudioContext.close(); } catch (_) {}
                     state.peer = null;
+                    state.audioPeer = null;
+                    state.remoteAudioContext = null;
+                    state.remoteAudioScheduleHorizon = 0;
+                    state.pcmLastSequence = null;
                     state.remotePeerId = null;
                   }
                   return;
@@ -1634,6 +2116,13 @@
                 bufferedFrames: probe && Number(probe.pcmBufferedFrames) || 0,
                 capacityFrames: probe && Number(probe.pcmCapacityFrames) || 0,
                 mediaTimestampUs: probe && Number(probe.mediaTimestampUs) || 0
+              },
+              publication: {
+                publishedFrames: probe && Number(probe.audioPublishedFrames) || 0,
+                trackReady: probe && probe.audioTrackReady === true,
+                contextState: probe && probe.audioContextState || null,
+                source: probe && probe.audioPublishSource || null,
+                error: probe && probe.audioPublishError || null
               }
             },
             webgl: {
@@ -1665,6 +2154,74 @@
           // WebAudio buffer. Initialise the shared receiver here so video
           // evidence does not accidentally depend on audio scheduling.
           module.host4OutputProbe = module.host4OutputProbe || {};
+          module.host4OutputProbe.publishGameAudio = function (left, right, frames) {
+            var probe = module.host4OutputProbe;
+            if (!probe.webRtcEnabled || !frames) return;
+            if (probe.webRtcPcmAudioSender) {
+              probe.webRtcPcmAudioSender(left, right, frames);
+              return;
+            }
+            if (!audio || !audio.context || audio.context.state === 'closed') return;
+            try {
+              var context = audio.context;
+              probe.audioContextState = context.state;
+              var publication = probe.audioPublication;
+              if (!publication || publication.context !== context ||
+                  !publication.track || publication.track.readyState !== 'live') {
+                var destination = context.createMediaStreamDestination();
+                publication = {
+                  context: context,
+                  destination: destination,
+                  track: destination.stream.getAudioTracks()[0] || null,
+                  scheduleHorizon: context.currentTime + 0.12
+                };
+                probe.audioPublication = publication;
+                probe.audioPublishSource = 'libretro_pcm';
+                probe.audioTrackReady = !!publication.track;
+                if (publication.track && probe.webRtcOnAudioTrack) {
+                  probe.webRtcOnAudioTrack(publication.track);
+                }
+              }
+              if (!publication.track || context.state !== 'running') return;
+              var callbackNow = performance.now();
+              var expectedCallbackMs = frames * 1000 / context.sampleRate;
+              if (probe.audioPublishLastCallbackAt != null) {
+                var callbackGapMs = callbackNow - probe.audioPublishLastCallbackAt;
+                probe.audioPublishMaxCallbackGapMs = Math.max(
+                  Number(probe.audioPublishMaxCallbackGapMs) || 0,
+                  callbackGapMs
+                );
+                if (callbackGapMs > expectedCallbackMs * 1.5) {
+                  probe.audioPublishCallbackDiscontinuities =
+                    (Number(probe.audioPublishCallbackDiscontinuities) || 0) + 1;
+                }
+              }
+              probe.audioPublishLastCallbackAt = callbackNow;
+              var buffer = context.createBuffer(2, frames, context.sampleRate);
+              buffer.copyToChannel(left, 0);
+              buffer.copyToChannel(right, 1);
+              var source = context.createBufferSource();
+              source.buffer = buffer;
+              source.connect(publication.destination);
+              var now = context.currentTime;
+              var minimumScheduleLeadSeconds = 0.005;
+              var recoveryScheduleLeadSeconds = 0.12;
+              if (publication.scheduleHorizon < now + minimumScheduleLeadSeconds) {
+                probe.audioPublishScheduleUnderruns =
+                  (Number(probe.audioPublishScheduleUnderruns) || 0) + 1;
+                publication.scheduleHorizon = now + recoveryScheduleLeadSeconds;
+              }
+              source.start(publication.scheduleHorizon);
+              publication.scheduleHorizon += frames / context.sampleRate;
+              probe.audioPublishScheduleLeadMs =
+                Math.max(0, (publication.scheduleHorizon - now) * 1000);
+              probe.audioPublishedFrames = (probe.audioPublishedFrames || 0) + frames;
+              probe.audioPublishedAt = Math.round(performance.now());
+            } catch (error) {
+              probe.audioPublishError = String(error);
+              probe.audioTrackReady = false;
+            }
+          };
           module.host4OutputProbe.renderCoreVideoPreview = function (frame, width, height) {
             try {
               var probe = module.host4OutputProbe;
@@ -1720,7 +2277,19 @@
                 }
                 probe.webRtcCapturedFrames = (probe.webRtcCapturedFrames || 0) + 1;
                 if (probe.webRtcDataFrameSender) {
-                  probe.webRtcDataFrameSender(webRtcCanvas);
+                  var dataFrameMinimumInterval = Number(probe.webRtcCaptureIntervalMs);
+                  if (!Number.isFinite(dataFrameMinimumInterval) || dataFrameMinimumInterval <= 0) {
+                    dataFrameMinimumInterval =
+                      probe.webRtcPcmAudioActive === true ? 66 :
+                      now < Number(probe.webRtcDataAdaptiveUntil)
+                        ? Number(probe.webRtcDataAdaptiveIntervalMs) || 66 : 0;
+                  }
+                  if (dataFrameMinimumInterval <= 0 ||
+                      !probe.webRtcDataLastSentAt ||
+                      now - probe.webRtcDataLastSentAt >= dataFrameMinimumInterval) {
+                    probe.webRtcDataFrameSender(webRtcCanvas);
+                    probe.webRtcDataLastSentAt = now;
+                  }
                 }
               }
               // The WebRTC transport owns the live publisher image.  Do not
