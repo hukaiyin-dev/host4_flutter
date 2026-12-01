@@ -66,6 +66,36 @@ class NativeDiscoveredDevice {
   }
 }
 
+/// An attached USB peripheral reported by Android's USB host.
+class NativeUsbDeviceInfo {
+  const NativeUsbDeviceInfo({
+    required this.vendorId,
+    required this.productId,
+    this.serialNumber,
+    this.productName,
+    this.manufacturerName,
+  });
+
+  factory NativeUsbDeviceInfo.fromMap(Map<Object?, Object?> map) {
+    return NativeUsbDeviceInfo(
+      vendorId: map['vendorId'] as int,
+      productId: map['productId'] as int,
+      serialNumber: map['serialNumber'] as String?,
+      productName: map['productName'] as String?,
+      manufacturerName: map['manufacturerName'] as String?,
+    );
+  }
+
+  final int vendorId;
+  final int productId;
+  /// USB 外设自身的序列号（SN）。未授权或设备未提供序列号时，接口返回 null
+  final String? serialNumber;
+  ///产品名
+  final String? productName;
+  ///厂商名称
+  final String? manufacturerName;
+}
+
 class NativeMfiAccessoryEvent {
   const NativeMfiAccessoryEvent({
     required this.type,
@@ -117,12 +147,19 @@ enum NativeTransportEventType {
 }
 
 class NativeTransportEvent {
-  const NativeTransportEvent({required this.type, this.failure});
+  const NativeTransportEvent({
+    required this.type,
+    this.failure,
+    this.metadata = const <String, Object?>{},
+  });
 
   factory NativeTransportEvent.fromMap(Map<String, Object?> map) {
     final failureMap = map['failure'];
     return NativeTransportEvent(
       type: _nativeTransportEventTypeFromName(map['type'] as String?),
+      metadata: Map<String, Object?>.from(
+        map['metadata'] as Map? ?? const <String, Object?>{},
+      ),
       failure: failureMap is Map
           ? NativeFailure.fromMap(Map<String, Object?>.from(failureMap))
           : null,
@@ -131,9 +168,14 @@ class NativeTransportEvent {
 
   final NativeTransportEventType type;
   final NativeFailure? failure;
+  final Map<String, Object?> metadata;
 
   Map<String, Object?> toMap() {
-    return <String, Object?>{'type': type.name, 'failure': failure?.toMap()};
+    return <String, Object?>{
+      'type': type.name,
+      'failure': failure?.toMap(),
+      if (metadata.isNotEmpty) 'metadata': metadata,
+    };
   }
 }
 

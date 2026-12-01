@@ -11,6 +11,12 @@ class Host4Usb {
 
   DeviceDiscovery discovery() => Host4UsbDiscovery(_native);
 
+  /// Returns the USB peripherals currently attached to Android.
+  ///
+  /// Does not open a connection or request permission. Returns an empty list
+  /// when no devices are attached or when called on another platform.
+  Future<List<NativeUsbDeviceInfo>> listDevices() => _native.listUsbDevices();
+
   /// Starts the SDK USB host stack ([UsbDeviceSessionHandle.init]) and opens a
   /// transport session. Permission and plug/unplug are handled inside the JAR.
   Future<TransportSession> connectAuto({

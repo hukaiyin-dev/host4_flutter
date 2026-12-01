@@ -399,17 +399,17 @@
           },
           {
             "kind": "Conformance",
-            "name": "Escapable",
-            "printedName": "Escapable",
-            "usr": "s:s9EscapableP",
-            "mangledName": "$ss9EscapableP"
-          },
-          {
-            "kind": "Conformance",
             "name": "Equatable",
             "printedName": "Equatable",
             "usr": "s:SQ",
             "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
           },
           {
             "kind": "Conformance",
@@ -621,17 +621,17 @@
           },
           {
             "kind": "Conformance",
-            "name": "Escapable",
-            "printedName": "Escapable",
-            "usr": "s:s9EscapableP",
-            "mangledName": "$ss9EscapableP"
-          },
-          {
-            "kind": "Conformance",
             "name": "Equatable",
             "printedName": "Equatable",
             "usr": "s:SQ",
             "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
           },
           {
             "kind": "Conformance",
@@ -1674,6 +1674,13 @@
         "moduleName": "MFiKit"
       },
       {
+        "kind": "Import",
+        "name": "ExternalAccessory",
+        "printedName": "ExternalAccessory",
+        "declKind": "Import",
+        "moduleName": "MFiKit"
+      },
+      {
         "kind": "TypeDecl",
         "name": "MFiTransportState",
         "printedName": "MFiTransportState",
@@ -1976,17 +1983,17 @@
           },
           {
             "kind": "Conformance",
-            "name": "Escapable",
-            "printedName": "Escapable",
-            "usr": "s:s9EscapableP",
-            "mangledName": "$ss9EscapableP"
-          },
-          {
-            "kind": "Conformance",
             "name": "Equatable",
             "printedName": "Equatable",
             "usr": "s:SQ",
             "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
           },
           {
             "kind": "Conformance",
@@ -2109,6 +2116,95 @@
                 "mangledName": "$s6MFiKit0A16TransportSessionC9sessionIdSSvg",
                 "moduleName": "MFiKit",
                 "implicit": true,
+                "declAttributes": [
+                  "Final"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "connectedAccessoryInfo",
+            "printedName": "connectedAccessoryInfo",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "[Swift.String : Swift.String]?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Dictionary",
+                    "printedName": "[Swift.String : Swift.String]",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      },
+                      {
+                        "kind": "TypeNominal",
+                        "name": "String",
+                        "printedName": "Swift.String",
+                        "usr": "s:SS"
+                      }
+                    ],
+                    "usr": "s:SD"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:6MFiKit0A16TransportSessionC22connectedAccessoryInfoSDyS2SGSgvp",
+            "mangledName": "$s6MFiKit0A16TransportSessionC22connectedAccessoryInfoSDyS2SGSgvp",
+            "moduleName": "MFiKit",
+            "declAttributes": [
+              "Final",
+              "AccessControl",
+              "RawDocComment"
+            ],
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "[Swift.String : Swift.String]?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "Dictionary",
+                        "printedName": "[Swift.String : Swift.String]",
+                        "children": [
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          },
+                          {
+                            "kind": "TypeNominal",
+                            "name": "String",
+                            "printedName": "Swift.String",
+                            "usr": "s:SS"
+                          }
+                        ],
+                        "usr": "s:SD"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:6MFiKit0A16TransportSessionC22connectedAccessoryInfoSDyS2SGSgvg",
+                "mangledName": "$s6MFiKit0A16TransportSessionC22connectedAccessoryInfoSDyS2SGSgvg",
+                "moduleName": "MFiKit",
                 "declAttributes": [
                   "Final"
                 ],
@@ -2761,38 +2857,10 @@
         "conformances": [
           {
             "kind": "Conformance",
-            "name": "Copyable",
-            "printedName": "Copyable",
-            "usr": "s:s8CopyableP",
-            "mangledName": "$ss8CopyableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Escapable",
-            "printedName": "Escapable",
-            "usr": "s:s9EscapableP",
-            "mangledName": "$ss9EscapableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Equatable",
-            "printedName": "Equatable",
-            "usr": "s:SQ",
-            "mangledName": "$sSQ"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Hashable",
-            "printedName": "Hashable",
-            "usr": "s:SH",
-            "mangledName": "$sSH"
-          },
-          {
-            "kind": "Conformance",
-            "name": "CVarArg",
-            "printedName": "CVarArg",
-            "usr": "s:s7CVarArgP",
-            "mangledName": "$ss7CVarArgP"
+            "name": "_KeyValueCodingAndObserving",
+            "printedName": "_KeyValueCodingAndObserving",
+            "usr": "s:10Foundation27_KeyValueCodingAndObservingP",
+            "mangledName": "$s10Foundation27_KeyValueCodingAndObservingP"
           },
           {
             "kind": "Conformance",
@@ -2803,10 +2871,24 @@
           },
           {
             "kind": "Conformance",
-            "name": "_KeyValueCodingAndObserving",
-            "printedName": "_KeyValueCodingAndObserving",
-            "usr": "s:10Foundation27_KeyValueCodingAndObservingP",
-            "mangledName": "$s10Foundation27_KeyValueCodingAndObservingP"
+            "name": "CVarArg",
+            "printedName": "CVarArg",
+            "usr": "s:s7CVarArgP",
+            "mangledName": "$ss7CVarArgP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "CustomDebugStringConvertible",
+            "printedName": "CustomDebugStringConvertible",
+            "usr": "s:s28CustomDebugStringConvertibleP",
+            "mangledName": "$ss28CustomDebugStringConvertibleP"
           },
           {
             "kind": "Conformance",
@@ -2817,10 +2899,24 @@
           },
           {
             "kind": "Conformance",
-            "name": "CustomDebugStringConvertible",
-            "printedName": "CustomDebugStringConvertible",
-            "usr": "s:s28CustomDebugStringConvertibleP",
-            "mangledName": "$ss28CustomDebugStringConvertibleP"
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Hashable",
+            "printedName": "Hashable",
+            "usr": "s:SH",
+            "mangledName": "$sSH"
           }
         ]
       }
@@ -2829,240 +2925,240 @@
   },
   "ConstValues": [
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiKitHelperDelegate.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiKitHelperDelegate.swift",
       "kind": "IntegerLiteral",
       "offset": 579,
       "length": 12,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiKitHelperDelegate.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiKitHelperDelegate.swift",
       "kind": "IntegerLiteral",
       "offset": 616,
       "length": 6,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiKitHelperDelegate.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiKitHelperDelegate.swift",
       "kind": "IntegerLiteral",
       "offset": 713,
       "length": 4,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
       "offset": 6470,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
       "offset": 6509,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
-      "offset": 6674,
+      "offset": 6738,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
-      "offset": 6713,
+      "offset": 6777,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "Array",
-      "offset": 6755,
+      "offset": 6819,
       "length": 2,
       "value": "[]"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "IntegerLiteral",
-      "offset": 6839,
+      "offset": 6903,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "IntegerLiteral",
-      "offset": 6879,
+      "offset": 6943,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
-      "offset": 6918,
+      "offset": 6982,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "IntegerLiteral",
-      "offset": 6965,
+      "offset": 7029,
       "length": 1,
       "value": "3"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
-      "offset": 7439,
+      "offset": 7503,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
-      "offset": 7780,
+      "offset": 7844,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
-      "offset": 7949,
+      "offset": 8013,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/IAP2Manager.swift",
       "kind": "BooleanLiteral",
-      "offset": 20749,
+      "offset": 20813,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
       "kind": "IntegerLiteral",
       "offset": 539,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
       "kind": "IntegerLiteral",
       "offset": 558,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
       "kind": "IntegerLiteral",
       "offset": 592,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
       "kind": "IntegerLiteral",
       "offset": 611,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
       "kind": "IntegerLiteral",
       "offset": 645,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
       "kind": "IntegerLiteral",
       "offset": 664,
       "length": 1,
       "value": "0"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
       "kind": "FloatLiteral",
       "offset": 700,
       "length": 4,
       "value": "0.15"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/HIDManager.swift",
       "kind": "FloatLiteral",
       "offset": 773,
       "length": 4,
       "value": "0.10"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "IntegerLiteral",
-      "offset": 214,
+      "offset": 239,
       "length": 9,
       "value": "1"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "IntegerLiteral",
-      "offset": 233,
+      "offset": 258,
       "length": 5,
       "value": "2"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "IntegerLiteral",
-      "offset": 248,
+      "offset": 273,
       "length": 12,
       "value": "3"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "IntegerLiteral",
-      "offset": 270,
+      "offset": 295,
       "length": 5,
       "value": "4"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "StringLiteral",
-      "offset": 501,
+      "offset": 526,
       "length": 6,
       "value": "\"FF01\""
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "StringLiteral",
-      "offset": 551,
+      "offset": 576,
       "length": 6,
       "value": "\"FF02\""
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "StringLiteral",
-      "offset": 631,
+      "offset": 656,
       "length": 6,
       "value": "\"FF11\""
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "StringLiteral",
-      "offset": 684,
+      "offset": 709,
       "length": 6,
       "value": "\"FF12\""
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "BooleanLiteral",
-      "offset": 1154,
+      "offset": 1639,
       "length": 5,
       "value": "false"
     },
     {
-      "filePath": "\/Users\/jingpan\/Desktop\/i-oscommon-modules 2\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
+      "filePath": "\/Users\/hukaiyin\/Developer\/Company\/iOSCommonModules\/Bluetooth\/MFiKit\/MFiKit\/MFiTransportSession.swift",
       "kind": "Array",
-      "offset": 1199,
+      "offset": 1684,
       "length": 2,
       "value": "[]"
     }

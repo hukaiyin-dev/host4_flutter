@@ -42,6 +42,12 @@ class Host4FlutterDeviceNative {
     return Host4FlutterDeviceNativePlatform.instance.stopUsbScan();
   }
 
+  /// Takes a snapshot of Android USB peripherals without requesting permission.
+  /// Returns an empty list on other platforms.
+  Future<List<NativeUsbDeviceInfo>> listUsbDevices() {
+    return Host4FlutterDeviceNativePlatform.instance.listUsbDevices();
+  }
+
   Future<String> connectBle({
     required String deviceId,
     Map<String, Object?> options = const {},

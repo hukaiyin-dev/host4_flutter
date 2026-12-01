@@ -169,6 +169,7 @@ final class IAP2Manager: NSObject {
     private var outputWritable = false
     
     private var session: EASession?
+    var connectedAccessory: EAAccessory? { session?.accessory }
     private var inStream: InputStream?
     private var outStream: OutputStream?
     private var outputReadyNotified = false

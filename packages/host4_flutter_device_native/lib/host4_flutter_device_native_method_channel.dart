@@ -102,6 +102,19 @@ class MethodChannelHost4FlutterDeviceNative
   }
 
   @override
+  Future<List<NativeUsbDeviceInfo>> listUsbDevices() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return const [];
+    }
+    final devices = await methodChannel.invokeListMethod<Map<Object?, Object?>>(
+      'listUsbDevices',
+    );
+    return (devices ?? const [])
+        .map(NativeUsbDeviceInfo.fromMap)
+        .toList(growable: false);
+  }
+
+  @override
   Future<String> connectBle({
     required String deviceId,
     Map<String, Object?> options = const {},

@@ -1,6 +1,7 @@
 package com.host4.host4_flutter_device_native
 
 import android.content.Context
+import android.hardware.usb.UsbManager
 import android.os.Handler
 import android.os.Looper
 import com.host4.host4_flutter_device_native.broker.AidlGmacroBackend
@@ -117,6 +118,7 @@ class Host4FlutterDeviceNativePlugin :
                 usbScanHandler.stopScan()
                 result.success(null)
             }
+            "listUsbDevices" -> handleListUsbDevices(result)
             "connectBle" -> handleConnectBle(call, result)
             "getSystemConnectedBleDevices" -> handleGetSystemConnectedBleDevices(result)
             "connectSystemConnectedBle" -> handleConnectSystemConnectedBle(call, result)
@@ -354,6 +356,30 @@ class Host4FlutterDeviceNativePlugin :
         )
 
         result.success(sessionId)
+    }
+
+    private fun handleListUsbDevices(result: Result) {
+        val usbManager = applicationContext.getSystemService(Context.USB_SERVICE) as? UsbManager
+        val devices = usbManager?.deviceList?.values?.map { device ->
+            val serialNumber = if (usbManager.hasPermission(device)) {
+                try {
+                    device.serialNumber
+                } catch (_: SecurityException) {
+                    // Access can be revoked between the permission check and the read.
+                    null
+                }
+            } else {
+                null
+            }
+            mapOf(
+                "vendorId" to device.vendorId,
+                "productId" to device.productId,
+                "productName" to device.productName,
+                "manufacturerName" to device.manufacturerName,
+                "serialNumber" to serialNumber,
+            )
+        }.orEmpty()
+        result.success(devices)
     }
 
     /**
