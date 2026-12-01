@@ -1,6 +1,7 @@
 package com.host4.host4_flutter_device_native
 
 import android.content.Context
+import android.hardware.usb.UsbManager
 import android.os.Handler
 import android.os.Looper
 import com.host4.host4_flutter_device_native.broker.AidlGmacroBackend
@@ -117,6 +118,7 @@ class Host4FlutterDeviceNativePlugin :
                 usbScanHandler.stopScan()
                 result.success(null)
             }
+            "listUsbDevices" -> handleListUsbDevices(result)
             "connectBle" -> handleConnectBle(call, result)
             "getSystemConnectedBleDevices" -> handleGetSystemConnectedBleDevices(result)
             "connectSystemConnectedBle" -> handleConnectSystemConnectedBle(call, result)
@@ -362,6 +364,33 @@ class Host4FlutterDeviceNativePlugin :
      * 流程：创建 EventChannel → 返回 sessionId → 主线程初始化 USB Host 并连接。
      * 支持通过 deviceId（"vid:pid"）或 options.pids / options.vids 指定目标设备。
      */
+    private fun handleListUsbDevices(result: Result) {
+        val usbManager = applicationContext.getSystemService(Context.USB_SERVICE) as? UsbManager
+        val devices = usbManager?.deviceList?.values?.map { device ->
+            val hasPermission = usbManager.hasPermission(device)
+            val serialNumber = if (hasPermission) {
+                try {
+                    device.serialNumber
+                } catch (_: SecurityException) {
+                    // Access can be revoked between the permission check and the read.
+                    null
+                }
+            } else {
+                null
+            }
+            mapOf(
+                "vendorId" to device.vendorId,
+                "productId" to device.productId,
+                "deviceName" to device.deviceName,
+                "productName" to device.productName,
+                "manufacturerName" to device.manufacturerName,
+                "hasPermission" to hasPermission,
+                "serialNumber" to serialNumber,
+            )
+        }.orEmpty()
+        result.success(devices)
+    }
+
     private fun handleConnectUsb(call: MethodCall, result: Result) {
         val arguments = call.arguments as? Map<*, *>
         val deviceId = arguments?.get("deviceId") as? String

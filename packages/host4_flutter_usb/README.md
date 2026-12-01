@@ -25,12 +25,28 @@ start using the package.
 
 ## Usage
 
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
+Query the USB peripherals currently attached to Android:
 
 ```dart
-const like = 'sample';
+import 'package:host4_flutter_usb/host4_flutter_usb.dart';
+
+Future<List<NativeUsbDeviceInfo>> listControllers() async {
+  final devices = await Host4Usb().listDevices();
+  return devices
+      .where((device) => device.vendorId == 0x2345 && device.productId == 0xE107)
+      .toList();
+}
 ```
+
+Each entry includes integer `vendorId` (VID) and `productId` (PID),
+`deviceName` (Android USB path), optional `productName` and `manufacturerName`,
+`hasPermission`, and optional `serialNumber` (SN).
+
+The query does not connect to devices or request USB permission. If permission
+is missing or the device does not expose a serial number, `serialNumber` is
+`null`. After permission is granted through the existing connection flow,
+query again to read the SN. No attached devices and non-Android platforms
+return an empty list.
 
 ## Additional information
 

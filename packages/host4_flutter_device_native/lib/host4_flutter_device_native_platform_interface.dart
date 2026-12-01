@@ -60,6 +60,10 @@ abstract class Host4FlutterDeviceNativePlatform extends PlatformInterface {
     throw UnimplementedError('stopUsbScan() has not been implemented.');
   }
 
+  Future<List<NativeUsbDeviceInfo>> listUsbDevices() {
+    throw UnimplementedError('listUsbDevices() has not been implemented.');
+  }
+
   Future<String> connectBle({
     required String deviceId,
     Map<String, Object?> options = const {},

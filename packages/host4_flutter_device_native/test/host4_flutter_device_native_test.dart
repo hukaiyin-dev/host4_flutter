@@ -13,6 +13,9 @@ class MockHost4FlutterDeviceNativePlatform
   Future<String?> getPlatformVersion() => Future.value('42');
 
   @override
+  Future<List<NativeUsbDeviceInfo>> listUsbDevices() async => const [];
+
+  @override
   Future<String> attachGmacroProtocol(
     String transportSessionId, {
     Map<String, Object?> options = const {},

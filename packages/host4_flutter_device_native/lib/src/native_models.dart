@@ -66,6 +66,36 @@ class NativeDiscoveredDevice {
   }
 }
 
+/// An attached USB peripheral reported by Android's USB host.
+class NativeUsbDeviceInfo {
+  const NativeUsbDeviceInfo({
+    required this.vendorId,
+    required this.productId,
+    this.serialNumber,
+    this.productName,
+    this.manufacturerName,
+  });
+
+  factory NativeUsbDeviceInfo.fromMap(Map<Object?, Object?> map) {
+    return NativeUsbDeviceInfo(
+      vendorId: map['vendorId'] as int,
+      productId: map['productId'] as int,
+      serialNumber: map['serialNumber'] as String?,
+      productName: map['productName'] as String?,
+      manufacturerName: map['manufacturerName'] as String?,
+    );
+  }
+
+  final int vendorId;
+  final int productId;
+  /// USB 外设自身的序列号（SN）。未授权或设备未提供序列号时，接口返回 null
+  final String? serialNumber;
+  ///产品名
+  final String? productName;
+  ///厂商名称
+  final String? manufacturerName;
+}
+
 class NativeMfiAccessoryEvent {
   const NativeMfiAccessoryEvent({
     required this.type,
