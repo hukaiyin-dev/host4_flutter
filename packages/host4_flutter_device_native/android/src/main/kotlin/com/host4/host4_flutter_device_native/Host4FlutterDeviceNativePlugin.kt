@@ -358,17 +358,10 @@ class Host4FlutterDeviceNativePlugin :
         result.success(sessionId)
     }
 
-    /**
-     * 建立 USB 传输会话。
-     *
-     * 流程：创建 EventChannel → 返回 sessionId → 主线程初始化 USB Host 并连接。
-     * 支持通过 deviceId（"vid:pid"）或 options.pids / options.vids 指定目标设备。
-     */
     private fun handleListUsbDevices(result: Result) {
         val usbManager = applicationContext.getSystemService(Context.USB_SERVICE) as? UsbManager
         val devices = usbManager?.deviceList?.values?.map { device ->
-            val hasPermission = usbManager.hasPermission(device)
-            val serialNumber = if (hasPermission) {
+            val serialNumber = if (usbManager.hasPermission(device)) {
                 try {
                     device.serialNumber
                 } catch (_: SecurityException) {
@@ -381,16 +374,20 @@ class Host4FlutterDeviceNativePlugin :
             mapOf(
                 "vendorId" to device.vendorId,
                 "productId" to device.productId,
-                "deviceName" to device.deviceName,
                 "productName" to device.productName,
                 "manufacturerName" to device.manufacturerName,
-                "hasPermission" to hasPermission,
                 "serialNumber" to serialNumber,
             )
         }.orEmpty()
         result.success(devices)
     }
 
+    /**
+     * 建立 USB 传输会话。
+     *
+     * 流程：创建 EventChannel → 返回 sessionId → 主线程初始化 USB Host 并连接。
+     * 支持通过 deviceId（"vid:pid"）或 options.pids / options.vids 指定目标设备。
+     */
     private fun handleConnectUsb(call: MethodCall, result: Result) {
         val arguments = call.arguments as? Map<*, *>
         val deviceId = arguments?.get("deviceId") as? String

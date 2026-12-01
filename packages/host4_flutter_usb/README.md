@@ -39,8 +39,7 @@ Future<List<NativeUsbDeviceInfo>> listControllers() async {
 ```
 
 Each entry includes integer `vendorId` (VID) and `productId` (PID),
-`deviceName` (Android USB path), optional `productName` and `manufacturerName`,
-`hasPermission`, and optional `serialNumber` (SN).
+plus optional `productName`, `manufacturerName`, and `serialNumber` (SN).
 
 The query does not connect to devices or request USB permission. If permission
 is missing or the device does not expose a serial number, `serialNumber` is

@@ -23,16 +23,13 @@ void main() {
           'vendorId': 9029,
           'productId': 57607,
           'serialNumber': 'SN-001',
-          'deviceName': '/dev/bus/usb/001/002',
           'productName': 'Controller',
           'manufacturerName': 'Example',
-          'hasPermission': true,
         },
         {
           'vendorId': 9029,
           'productId': 57607,
-          'deviceName': '/dev/bus/usb/001/003',
-          'hasPermission': false,
+          'serialNumber': null,
         },
       ];
     });
