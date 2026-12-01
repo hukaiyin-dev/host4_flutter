@@ -10,7 +10,7 @@
 		</data>
 		<key>Headers/IAP2Manager.swift</key>
 		<data>
-		FfN041oVo/UW+zWPL4hwOB9jKlQ=
+		xmtTcfhMral0fSQ/jO7bN3lANaw=
 		</data>
 		<key>Headers/MFiKitHelper.swift</key>
 		<data>
@@ -22,37 +22,29 @@
 		</data>
 		<key>Info.plist</key>
 		<data>
-		cx7D5nIJ+QGg+UiQ4YJ0gUeE674=
+		KcmZ2AHkYe2R1gjJiKsfjdpVPjM=
 		</data>
 		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.abi.json</key>
 		<data>
-		WAGyeMql4bsXUfN4rNbl5V7GugQ=
+		+NuPPikhQNS0XcEYoijRwNkB4q0=
 		</data>
 		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.private.swiftinterface</key>
 		<data>
-		BAmcNy8o/kLy537SzB9AcoVserg=
+		5cH5fuxymp+yfYZd6+OirC2+RdE=
 		</data>
 		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.swiftdoc</key>
 		<data>
-		ePaFeD5BYY5zrz1Qd67/CBpAlm8=
+		lRyVOO2TekhSJ/C+KBWgU/slfR8=
 		</data>
 		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.swiftinterface</key>
 		<data>
-		BAmcNy8o/kLy537SzB9AcoVserg=
-		</data>
-		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.swiftmodule</key>
-		<data>
-		v7aC8000Owx4lPDpo+2xEElXVHE=
+		5cH5fuxymp+yfYZd6+OirC2+RdE=
 		</data>
 	</dict>
 	<key>files2</key>
 	<dict>
 		<key>Headers/HIDManager.swift</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			tyK0yGOKn/gJexQjGXHD0g0SBEs=
-			</data>
 			<key>hash2</key>
 			<data>
 			/EnQgKCWxxLgOJwKFSl3zr9h4a8ZVNaZxYSePgMtlsg=
@@ -60,21 +52,13 @@
 		</dict>
 		<key>Headers/IAP2Manager.swift</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			FfN041oVo/UW+zWPL4hwOB9jKlQ=
-			</data>
 			<key>hash2</key>
 			<data>
-			WqtLXhy/p52y5lFxG8YYBWZv9zEqaeJuV2z3h0cbMCY=
+			yB9slA2zh1YyXUkszhgw1mPPYU6xYGryYuUGZuWvtkM=
 			</data>
 		</dict>
 		<key>Headers/MFiKitHelper.swift</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			inZInM31nHgpruN1X8Vco2OaEp4=
-			</data>
 			<key>hash2</key>
 			<data>
 			RQU3qlBjJb+u8iMxrnO4OJpdcLJC/fy2aVpFw3Bdw3w=
@@ -82,10 +66,6 @@
 		</dict>
 		<key>Headers/MFiKitHelperDelegate.swift</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			vtZrZceDG3gXCno25/4o2LMQ3N4=
-			</data>
 			<key>hash2</key>
 			<data>
 			KkrS2Pj79f2c8PHjp8w6oPfDUDtypQw8yLfid9LNbqE=
@@ -93,57 +73,30 @@
 		</dict>
 		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.abi.json</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			WAGyeMql4bsXUfN4rNbl5V7GugQ=
-			</data>
 			<key>hash2</key>
 			<data>
-			KNREZtA0ocg9DBPsrXiu4WO8C4Cp+YWEQ0oMF/C3guE=
+			kPRDzVRYFkrMh1JY4UEcvnr4jCgfaL3M6tCtDpz/s+o=
 			</data>
 		</dict>
 		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.private.swiftinterface</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			BAmcNy8o/kLy537SzB9AcoVserg=
-			</data>
 			<key>hash2</key>
 			<data>
-			1wxCSdUYqjfWAqRDPjJ0XfNa2V7ZJNuR2SLzGnX1cPA=
+			K8VYNUQIde8nAFQ+wBC+VCnz4AGUGUV20xtYurn5blE=
 			</data>
 		</dict>
 		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.swiftdoc</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			ePaFeD5BYY5zrz1Qd67/CBpAlm8=
-			</data>
 			<key>hash2</key>
 			<data>
-			P9U/GDAoOCYdfxYqRUbRaTpmLbOySrKP5h7wDW0NoJs=
+			zIjyWknlC7NpKVTanJdA5QiM3i77I41pMMdSG9PSXWc=
 			</data>
 		</dict>
 		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.swiftinterface</key>
 		<dict>
-			<key>hash</key>
-			<data>
-			BAmcNy8o/kLy537SzB9AcoVserg=
-			</data>
 			<key>hash2</key>
 			<data>
-			1wxCSdUYqjfWAqRDPjJ0XfNa2V7ZJNuR2SLzGnX1cPA=
-			</data>
-		</dict>
-		<key>Modules/MFiKit.swiftmodule/arm64-apple-ios.swiftmodule</key>
-		<dict>
-			<key>hash</key>
-			<data>
-			v7aC8000Owx4lPDpo+2xEElXVHE=
-			</data>
-			<key>hash2</key>
-			<data>
-			zUx1Q7giBgrgcFUYrEVCcXYXPLUwekZc6oomeMRFxy4=
+			K8VYNUQIde8nAFQ+wBC+VCnz4AGUGUV20xtYurn5blE=
 			</data>
 		</dict>
 	</dict>

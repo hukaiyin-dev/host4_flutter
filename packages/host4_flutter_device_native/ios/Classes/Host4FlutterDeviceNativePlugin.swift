@@ -759,10 +759,14 @@ public final class Host4FlutterDeviceNativePlugin: NSObject, FlutterPlugin {
       }
     )
 
-    mfiSession.onStateChanged = { [weak self, weak eventHandler] state in
+    mfiSession.onStateChanged = { [weak self, weak eventHandler, weak mfiSession] state in
       guard let self, let eventHandler else { return }
       nativeLog("[MFi] state=\(state)")
-      eventHandler.emit(self.transportEventMap(fromMfiState: state))
+      var event = self.transportEventMap(fromMfiState: state)
+      if case .ready = state {
+        event["metadata"] = mfiSession?.connectedAccessoryInfo ?? [:]
+      }
+      eventHandler.emit(event)
       switch state {
       case .disconnected, .error:
         NativeAdapterRuntime.shared.unregisterTransport(sessionId)

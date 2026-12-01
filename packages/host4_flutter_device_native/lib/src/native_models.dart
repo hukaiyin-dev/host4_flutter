@@ -147,12 +147,19 @@ enum NativeTransportEventType {
 }
 
 class NativeTransportEvent {
-  const NativeTransportEvent({required this.type, this.failure});
+  const NativeTransportEvent({
+    required this.type,
+    this.failure,
+    this.metadata = const <String, Object?>{},
+  });
 
   factory NativeTransportEvent.fromMap(Map<String, Object?> map) {
     final failureMap = map['failure'];
     return NativeTransportEvent(
       type: _nativeTransportEventTypeFromName(map['type'] as String?),
+      metadata: Map<String, Object?>.from(
+        map['metadata'] as Map? ?? const <String, Object?>{},
+      ),
       failure: failureMap is Map
           ? NativeFailure.fromMap(Map<String, Object?>.from(failureMap))
           : null,
@@ -161,9 +168,14 @@ class NativeTransportEvent {
 
   final NativeTransportEventType type;
   final NativeFailure? failure;
+  final Map<String, Object?> metadata;
 
   Map<String, Object?> toMap() {
-    return <String, Object?>{'type': type.name, 'failure': failure?.toMap()};
+    return <String, Object?>{
+      'type': type.name,
+      'failure': failure?.toMap(),
+      if (metadata.isNotEmpty) 'metadata': metadata,
+    };
   }
 }
 
