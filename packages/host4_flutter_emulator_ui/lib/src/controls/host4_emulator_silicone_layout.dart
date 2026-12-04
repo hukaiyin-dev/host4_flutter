@@ -270,7 +270,6 @@ class Host4EmulatorSiliconeLayoutResolver {
       padBounds,
       shoulderCenterY: shoulderCenter,
       systemButtonTop: buttonTop,
-      topInset: topInset,
     );
 
     return Host4EmulatorSiliconeResolvedLayout(
@@ -616,7 +615,6 @@ class Host4EmulatorSiliconeLayoutResolver {
     Rect padBounds, {
     required double shoulderCenterY,
     required double systemButtonTop,
-    required double topInset,
   }) {
     final double scale = screenSize.width / _portraitBaseWidth;
     final double shoulderW = padBounds.width * _portraitShoulderWidthRatio;
@@ -624,10 +622,7 @@ class Host4EmulatorSiliconeLayoutResolver {
     final double bottomButtonSize = _portraitBottomButtonSize * scale;
     final double bottomButtonTop = systemButtonTop;
     final double bottomButtonCenterY = bottomButtonTop + bottomButtonSize / 2;
-    final double rightButtonMargin = math.max(
-      _portraitBottomButtonSideMargin * scale,
-      math.max(topInset + bottomButtonSize, bottomButtonSize * 1.7),
-    );
+    final double sideMargin = _portraitBottomButtonSideMargin * scale;
     _addRectControl(
       controls,
       semanticsIdentifier: 'game.controls.btn_l',
@@ -662,7 +657,7 @@ class Host4EmulatorSiliconeLayoutResolver {
       controls,
       semanticsIdentifier: 'game.controls.btn_locate_placeholder',
       center: Offset(
-        _portraitBottomButtonSideMargin * scale + bottomButtonSize / 2,
+        sideMargin + bottomButtonSize / 2,
         bottomButtonCenterY,
       ),
       size: Size.square(bottomButtonSize),
@@ -671,7 +666,7 @@ class Host4EmulatorSiliconeLayoutResolver {
       controls,
       semanticsIdentifier: 'game.controls.btn_hide_toggle',
       center: Offset(
-        screenSize.width - rightButtonMargin - bottomButtonSize / 2,
+        screenSize.width - sideMargin - bottomButtonSize / 2,
         bottomButtonCenterY,
       ),
       size: Size.square(bottomButtonSize),

@@ -526,18 +526,15 @@ class _MenuButton extends StatelessWidget {
                   ? _OverlayColors.icon
                   : _OverlayColors.muted;
               final compact = buttonHeight <= 84;
-              final icon = SizedBox(
-                width: (compact ? 24 : 34) * scale,
-                height: (compact ? 24 : 34) * scale,
-                child: Center(
-                  child: SvgPicture.asset(
-                    item.asset,
-                    package: 'host4_flutter_emulator_ui',
-                    width: 24 * scale,
-                    height: 24 * scale,
-                    fit: BoxFit.contain,
-                    colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
-                  ),
+              final icon = SizedBox.square(
+                dimension: 24 * scale,
+                child: SvgPicture.asset(
+                  item.asset,
+                  package: 'host4_flutter_emulator_ui',
+                  width: 24 * scale,
+                  height: 24 * scale,
+                  fit: BoxFit.contain,
+                  colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
                 ),
               );
               return Semantics(
@@ -578,17 +575,28 @@ class _MenuButton extends StatelessWidget {
                           ),
                           child: Padding(
                             padding: EdgeInsets.symmetric(
-                              horizontal: (compact ? 6 : 8) * scale,
+                              horizontal: (compact ? 8 : 12) * scale,
                               vertical: (compact ? 4 : 8) * scale,
                             ),
-                            child: _MenuButtonText(
-                              item: item,
-                              action: action,
-                              speed: speed,
-                              scale: scale,
-                              titleColor: titleColor,
-                              subtitleColor: subtitleColor,
-                              leadingIcon: icon,
+                            child: Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: <Widget>[
+                                  icon,
+                                  SizedBox(width: (compact ? 4 : 6) * scale),
+                                  Flexible(
+                                    child: _MenuButtonText(
+                                      item: item,
+                                      action: action,
+                                      speed: speed,
+                                      scale: scale,
+                                      titleColor: titleColor,
+                                      subtitleColor: subtitleColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -613,7 +621,6 @@ class _MenuButtonText extends StatelessWidget {
     required this.scale,
     required this.titleColor,
     required this.subtitleColor,
-    this.leadingIcon,
   });
 
   final _MenuItemModel item;
@@ -622,7 +629,6 @@ class _MenuButtonText extends StatelessWidget {
   final double scale;
   final Color titleColor;
   final Color subtitleColor;
-  final Widget? leadingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -640,16 +646,7 @@ class _MenuButtonText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        if (leadingIcon == null)
-          title
-        else
-          Row(
-            children: <Widget>[
-              leadingIcon!,
-              SizedBox(width: 2 * scale),
-              Expanded(child: title),
-            ],
-          ),
+        title,
         if (subtitle != null)
           Flexible(
             child: Semantics(

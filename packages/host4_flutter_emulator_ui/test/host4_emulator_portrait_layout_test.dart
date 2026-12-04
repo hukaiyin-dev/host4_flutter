@@ -164,4 +164,36 @@ void main() {
       }
     },
   );
+  test(
+    'portrait top system buttons keep symmetric side margins regardless of topInset',
+    () {
+      for (final screenSize in [const Size(390, 844), const Size(412, 915)]) {
+        final scale = screenSize.width / 390;
+        for (final topInset in [0.0, 47.0, 64.0]) {
+          final layout = Host4EmulatorSiliconeLayoutResolver.portrait(
+            screenSize: screenSize,
+            metrics: metrics,
+            topInset: topInset,
+            bottomInset: 34,
+          );
+          final locate =
+              layout.controls['game.controls.btn_locate_placeholder']!;
+          final btnSet = layout.controls['game.controls.btn_set']!;
+          final hideToggle = layout.controls['game.controls.btn_hide_toggle']!;
+
+          expect(locate.visualRect.left, closeTo(32 * scale, 0.001));
+          expect(
+            screenSize.width - hideToggle.visualRect.right,
+            closeTo(32 * scale, 0.001),
+          );
+          expect(
+            btnSet.center.dx - locate.center.dx,
+            closeTo(hideToggle.center.dx - btnSet.center.dx, 0.001),
+          );
+          expect(locate.visualRect.top, closeTo(topInset + 12 * scale, 0.001));
+          expect(hideToggle.visualRect.top, closeTo(locate.visualRect.top, 0.001));
+        }
+      }
+    },
+  );
 }
