@@ -14,6 +14,8 @@
   "sectionDisabled": "Disabled",
   "themePlaygroundPageTitle": "Theme Playground",
   "themePlaygroundPageSubtitle": "Runtime switching",
+  "webThemePageTitle": "H5 Theme Demo",
+  "webThemePageSubtitle": "Web parses the theme and loads images on demand",
   "languagePageTitle": "Language",
   "languagePageSubtitle": "Localization settings",
   "modeLight": "Light",

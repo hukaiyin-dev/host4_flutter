@@ -231,7 +231,7 @@ class Host4ThemeStorePageState extends State<Host4ThemeStorePage> {
     }
     final catalog = _manager.catalog;
     final currentIndex = catalog.indexWhere(
-      (entry) => identical(_cardFocusNodes[entry.id], focusedNode),
+      (entry) => identical(_cardFocusNodes[entry.themeId], focusedNode),
     );
     if (currentIndex < 0) {
       _requestSelectedThemeFocus(_manager);
@@ -244,7 +244,7 @@ class Host4ThemeStorePageState extends State<Host4ThemeStorePage> {
     if (nextIndex < 0 || nextIndex >= catalog.length) {
       return;
     }
-    _cardFocusNodes[catalog[nextIndex].id]?.requestFocus();
+    _cardFocusNodes[catalog[nextIndex].themeId]?.requestFocus();
   }
 
   void _attachManager(Host4ThemeManager manager) {
@@ -266,7 +266,7 @@ class Host4ThemeStorePageState extends State<Host4ThemeStorePage> {
   }
 
   void _syncCardFocusNodes(Host4ThemeManager manager) {
-    final ids = manager.catalog.map((entry) => entry.id).toSet();
+    final ids = manager.catalog.map((entry) => entry.themeId).toSet();
     final removed = _cardFocusNodes.keys
         .where((id) => !ids.contains(id))
         .toList(growable: false);
@@ -312,7 +312,7 @@ class Host4ThemeStorePageState extends State<Host4ThemeStorePage> {
       return;
     }
     final selectedId = manager.currentThemeId;
-    final fallbackId = catalog.first.id;
+    final fallbackId = catalog.first.themeId;
     final node = _cardFocusNodes[selectedId] ?? _cardFocusNodes[fallbackId];
     node?.requestFocus();
   }
@@ -321,17 +321,17 @@ class Host4ThemeStorePageState extends State<Host4ThemeStorePage> {
     Host4ThemeManager manager,
     Host4ThemeCatalogEntry entry,
   ) async {
-    if (_pendingThemeId != null || manager.currentThemeId == entry.id) {
+    if (_pendingThemeId != null || manager.currentThemeId == entry.themeId) {
       return;
     }
 
     setState(() {
-      _pendingThemeId = entry.id;
+      _pendingThemeId = entry.themeId;
     });
 
     try {
       await manager.applyTheme(
-        entry.id,
+        entry.themeId,
         mode: manager.currentMode ?? manager.theme.meta.defaultMode,
       );
     } finally {
@@ -696,12 +696,14 @@ class _ThemeStoreGrid extends StatelessWidget {
         for (var index = 0; index < manager.catalog.length; index++)
           _ThemeCard(
             entry: manager.catalog[index],
-            focusNode: cardFocusNodes[manager.catalog[index].id]!,
-            selected: manager.currentThemeId == manager.catalog[index].id,
-            loading: pendingThemeId == manager.catalog[index].id,
+            focusNode: cardFocusNodes[manager.catalog[index].themeId]!,
+            selected: manager.currentThemeId == manager.catalog[index].themeId,
+            loading: pendingThemeId == manager.catalog[index].themeId,
             themeName:
                 themeNameBuilder?.call(manager.catalog[index]) ??
-                manager.catalog[index].name,
+                manager.catalog[index].displayName(
+                  Localizations.localeOf(context).toLanguageTag(),
+                ),
             onActivate: () => onApplyTheme(manager, manager.catalog[index]),
           ),
       ],
@@ -770,7 +772,7 @@ class _ThemeCardState extends State<_ThemeCard> {
     final borderWidth = focused ? 2.0 : 1.0;
 
     return Semantics(
-      identifier: 'theme_store.card_${widget.entry.id}',
+      identifier: 'theme_store.card_${widget.entry.themeId}',
       button: true,
       selected: widget.selected,
       child: Shortcuts(
@@ -793,7 +795,7 @@ class _ThemeCardState extends State<_ThemeCard> {
           child: Focus(
             focusNode: widget.focusNode,
             child: InkWell(
-              key: ValueKey<String>('host4_theme_card_${widget.entry.id}'),
+              key: ValueKey<String>('host4_theme_card_${widget.entry.themeId}'),
               onTap: () {
                 widget.focusNode.requestFocus();
                 widget.onActivate();

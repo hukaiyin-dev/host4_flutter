@@ -1,6 +1,9 @@
 {
-  "id": "default",
-  "name": "Default Aurora",
+  "themeKey": "default",
+  "themeName": [
+    {"locale": "zh-CN", "name": "默认主题"},
+    {"locale": "en", "name": "Default Aurora"}
+  ],
   "version": "1.0.0",
   "min_sdk": "1.0.0",
   "defaultMode": "light",

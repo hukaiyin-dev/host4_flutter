@@ -138,7 +138,9 @@ class _ThemePlaygroundPageState extends State<ThemePlaygroundPage> {
         ),
         children: [
           Host4SectionHeader(
-            title: l10n.currentThemeTitle(theme.meta.name),
+            title: l10n.currentThemeTitle(
+              theme.meta.displayName(Localizations.localeOf(context).toLanguageTag()),
+            ),
             subtitle: l10n.currentThemeSubtitle,
           ),
           SizedBox(height: theme.spacing.section),

@@ -51,7 +51,9 @@ class LocalThemeListPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          entry.name,
+                          entry.displayName(
+                            Localizations.localeOf(context).toLanguageTag(),
+                          ),
                           style: theme.typography.body.toTextStyle(
                             theme.colors.textPrimary,
                           ),
@@ -134,7 +136,9 @@ class _LocalThemeDetailPageState extends State<LocalThemeDetailPage> {
       appBar: AppBar(
         backgroundColor: theme.colors.surface,
         title: Text(
-          widget.entry.name,
+          widget.entry.displayName(
+            Localizations.localeOf(context).toLanguageTag(),
+          ),
           style: theme.typography.heading.toTextStyle(theme.colors.textPrimary),
         ),
         iconTheme: IconThemeData(color: theme.colors.textPrimary),
@@ -184,7 +188,7 @@ class _LocalThemeDetailPageState extends State<LocalThemeDetailPage> {
                     theme: theme,
                     expanded: true,
                     onPressed: () async {
-                      await manager.applyTheme(widget.entry.id, mode: _mode);
+                      await manager.applyTheme(widget.entry.themeId, mode: _mode);
                       if (context.mounted) Navigator.pop(context);
                     },
                   ),
@@ -301,8 +305,8 @@ class _ThemeDebugSection extends StatelessWidget {
                 style: t.typography.heading.toTextStyle(t.colors.textPrimary),
               ),
               SizedBox(height: t.spacing.md),
-              DebugRow(label: 'id', value: preview.meta.id, theme: t),
-              DebugRow(label: 'name', value: preview.meta.name, theme: t),
+              DebugRow(label: 'id', value: preview.meta.themeId, theme: t),
+              DebugRow(label: 'name', value: preview.meta.displayName('en'), theme: t),
               DebugRow(label: 'schema', value: preview.meta.schema, theme: t),
               DebugRow(label: 'mode', value: preview.meta.mode, theme: t),
               DebugRow(

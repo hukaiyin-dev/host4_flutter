@@ -96,7 +96,7 @@ class _Host4DemoShellState extends State<Host4DemoShell> {
                       border: Border.all(color: theme.colors.borderDefault),
                     ),
                     child: Text(
-                      '${theme.meta.name} · ${_localizedModeLabel(l10n, theme.meta.mode)}',
+                      '${theme.meta.displayName(Localizations.localeOf(context).toLanguageTag())} · ${_localizedModeLabel(l10n, theme.meta.mode)}',
                       style: theme.typography.caption.toTextStyle(
                         theme.colors.textSecondary,
                       ),

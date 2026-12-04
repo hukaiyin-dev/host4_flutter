@@ -51,6 +51,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themePlaygroundPageSubtitle => '运行时切换';
 
   @override
+  String get webThemePageTitle => 'H5 主题示例';
+
+  @override
+  String get webThemePageSubtitle => '网页解析主题并按需读取图片';
+
+  @override
   String get languagePageTitle => '语言';
 
   @override

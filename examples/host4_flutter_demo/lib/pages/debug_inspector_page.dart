@@ -32,7 +32,7 @@ class _DebugPanel extends StatelessWidget {
     final manager = context.host4ThemeManager;
 
     final entry = manager.catalog.firstWhere(
-      (e) => e.id == manager.currentThemeId,
+      (e) => e.themeId == manager.currentThemeId,
       orElse: () => manager.catalog.first,
     );
 
@@ -54,10 +54,14 @@ class _DebugPanel extends StatelessWidget {
               SizedBox(height: theme.spacing.md),
               DebugRow(
                 label: 'id  (manifest.json)',
-                value: theme.meta.id,
+                value: theme.meta.themeId,
                 theme: theme,
               ),
-              DebugRow(label: 'name', value: theme.meta.name, theme: theme),
+              DebugRow(
+                label: 'name',
+                value: theme.meta.displayName('en'),
+                theme: theme,
+              ),
               DebugRow(
                 label: 'schema',
                 value: theme.meta.schema,

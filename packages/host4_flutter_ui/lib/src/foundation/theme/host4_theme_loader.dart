@@ -59,8 +59,11 @@ class Host4ThemeLoader {
 
     return Host4RuntimeTheme(
       meta: Host4ThemeMeta(
-        id: _readString(resolved, 'meta.id'),
-        name: _readString(resolved, 'meta.name'),
+        themeKey: _readString(resolved, 'meta.themeKey'),
+        themeName: parseHost4ThemeNames(
+          (resolved['meta'] as Map<String, dynamic>)['themeName'],
+        ),
+        version: _readString(resolved, 'meta.version'),
         schema: _readString(resolved, 'schema'),
         mode: _readString(resolved, 'meta.mode'),
         defaultMode: _readString(resolved, 'meta.defaultMode'),
@@ -786,12 +789,27 @@ class Host4ThemeLoader {
   /// current theme's images while only switching colors (Phase 2).
   static Future<Host4RuntimeTheme> loadFromMap(
     Map<String, dynamic> tokensMap, {
+    required String themeKey,
+    required String version,
+    required List<Host4LocalizedThemeName> themeName,
     String mode = 'light',
     Host4ThemeImages? fallbackImages,
   }) async {
+    if (themeKey.trim().isEmpty ||
+        version.trim().isEmpty ||
+        themeName.isEmpty) {
+      throw ArgumentError.value(
+        themeKey,
+        'themeKey',
+        'Theme identity must not be empty.',
+      );
+    }
     final syntheticManifest = <String, dynamic>{
-      'id': 'generated',
-      'name': 'Generated',
+      'themeKey': themeKey,
+      'themeName': themeName
+          .map((item) => {'locale': item.locale, 'name': item.name})
+          .toList(),
+      'version': version,
       'defaultMode': mode,
       'modes': ['light', 'dark'],
     };
@@ -810,8 +828,9 @@ class Host4ThemeLoader {
 
     return Host4RuntimeTheme(
       meta: Host4ThemeMeta(
-        id: 'generated',
-        name: 'Generated',
+        themeKey: themeKey,
+        themeName: themeName,
+        version: version,
         schema: _readString(resolved, 'schema'),
         mode: mode,
         defaultMode: mode,
@@ -1791,8 +1810,9 @@ Map<String, dynamic> _normalizeTheme(
   return <String, dynamic>{
     'schema': tokens['schema'],
     'meta': <String, dynamic>{
-      'id': manifest['id'],
-      'name': manifest['name'],
+      'themeKey': manifest['themeKey'],
+      'themeName': manifest['themeName'],
+      'version': manifest['version'],
       'defaultMode': manifest['defaultMode'],
       'mode': selectedMode,
       'modes': supportedModes,

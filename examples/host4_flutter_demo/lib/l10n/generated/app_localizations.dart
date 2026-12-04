@@ -182,6 +182,18 @@ abstract class AppLocalizations {
   /// **'Runtime switching'**
   String get themePlaygroundPageSubtitle;
 
+  /// No description provided for @webThemePageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'H5 Theme Demo'**
+  String get webThemePageTitle;
+
+  /// No description provided for @webThemePageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Web parses the theme and loads images on demand'**
+  String get webThemePageSubtitle;
+
   /// No description provided for @languagePageTitle.
   ///
   /// In en, this message translates to:

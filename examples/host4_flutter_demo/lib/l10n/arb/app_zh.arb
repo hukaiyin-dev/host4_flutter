@@ -14,6 +14,8 @@
   "sectionDisabled": "禁用状态",
   "themePlaygroundPageTitle": "主题调试台",
   "themePlaygroundPageSubtitle": "运行时切换",
+  "webThemePageTitle": "H5 主题示例",
+  "webThemePageSubtitle": "网页解析主题并按需读取图片",
   "languagePageTitle": "语言",
   "languagePageSubtitle": "本地化设置",
   "modeLight": "浅色",

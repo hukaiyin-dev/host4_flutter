@@ -445,7 +445,16 @@ class GeneratedThemeDetailViewModel extends ChangeNotifier {
     _loading = true;
     notifyListeners();
     try {
-      _preview = await Host4ThemeLoader.loadFromMap(tokens, mode: _mode);
+      _preview = await Host4ThemeLoader.loadFromMap(
+        tokens,
+        themeKey: 'generated:${record.jobId}',
+        version: record.createdAt.millisecondsSinceEpoch.toString(),
+        themeName: const [
+          Host4LocalizedThemeName(locale: 'zh-CN', name: '生成主题'),
+          Host4LocalizedThemeName(locale: 'en', name: 'Generated Theme'),
+        ],
+        mode: _mode,
+      );
     } finally {
       _loading = false;
       notifyListeners();
@@ -488,6 +497,12 @@ class GeneratedThemeDetailViewModel extends ChangeNotifier {
     if (!context.mounted) return;
     await context.host4ThemeManager.applyGeneratedTheme(
       tokens,
+      themeKey: 'generated:${record.jobId}',
+      version: record.createdAt.millisecondsSinceEpoch.toString(),
+      themeName: const [
+        Host4LocalizedThemeName(locale: 'zh-CN', name: '生成主题'),
+        Host4LocalizedThemeName(locale: 'en', name: 'Generated Theme'),
+      ],
       mode: _mode,
       images: images,
     );
@@ -857,8 +872,8 @@ class _ThemeDebugSection extends StatelessWidget {
                 style: t.typography.heading.toTextStyle(t.colors.textPrimary),
               ),
               SizedBox(height: t.spacing.md),
-              _DebugRow(label: 'id', value: preview.meta.id, theme: t),
-              _DebugRow(label: 'name', value: preview.meta.name, theme: t),
+              _DebugRow(label: 'id', value: preview.meta.themeId, theme: t),
+              _DebugRow(label: 'name', value: preview.meta.displayName('en'), theme: t),
               _DebugRow(label: 'schema', value: preview.meta.schema, theme: t),
               _DebugRow(label: 'mode', value: preview.meta.mode, theme: t),
               _DebugRow(

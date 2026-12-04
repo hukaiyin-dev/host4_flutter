@@ -196,7 +196,7 @@ class _SettingsHero extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        '${theme.meta.name} · ${_localizedModeLabel(l10n, theme.meta.mode)}',
+                        '${theme.meta.displayName(Localizations.localeOf(context).toLanguageTag())} · ${_localizedModeLabel(l10n, theme.meta.mode)}',
                         style: theme.typography.caption.toTextStyle(
                           theme.colors.textInverse.withValues(alpha: 0.92),
                         ),

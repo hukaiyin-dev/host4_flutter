@@ -51,6 +51,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themePlaygroundPageSubtitle => 'Runtime switching';
 
   @override
+  String get webThemePageTitle => 'H5 Theme Demo';
+
+  @override
+  String get webThemePageSubtitle =>
+      'Web parses the theme and loads images on demand';
+
+  @override
   String get languagePageTitle => 'Language';
 
   @override

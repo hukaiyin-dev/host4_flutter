@@ -10,6 +10,7 @@ import 'silicone_overlay_page.dart';
 import 'tester_page.dart';
 import 'usb_drive_page.dart';
 import 'web_emulator_poc_page.dart';
+import 'web_theme_demo_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({required this.onResetToDefaults, super.key});
@@ -33,6 +34,18 @@ class _HomePageState extends State<HomePage> {
         color: theme.colors.brandPrimary,
         minHeight: 220,
         builder: (_) => const GmacroEntryPage(),
+      ),
+      _LabEntry(
+        title: l10n.webThemePageTitle,
+        subtitle: l10n.webThemePageSubtitle,
+        icon: Icons.web_outlined,
+        color: theme.colors.brandSecondary,
+        minHeight: 220,
+        builder: (_) => SubPageScaffold(
+          title: l10n.webThemePageTitle,
+          subtitle: l10n.webThemePageSubtitle,
+          child: const WebThemeDemoPage(),
+        ),
       ),
       _LabEntry(
         title: 'Web 模拟器 POC',

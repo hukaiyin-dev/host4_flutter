@@ -1,6 +1,9 @@
 {
-  "id": "obsidian",
-  "name": "Obsidian Pulse",
+  "themeKey": "obsidian",
+  "themeName": [
+    {"locale": "zh-CN", "name": "曜石主题"},
+    {"locale": "en", "name": "Obsidian Pulse"}
+  ],
   "version": "1.0.0",
   "min_sdk": "1.0.0",
   "defaultMode": "light",

@@ -14,8 +14,8 @@ void main() {
       Host4ThemeAssets.defaultTokensAssetPath,
     );
 
-    expect(theme.meta.id, Host4ThemeAssets.defaultThemeId);
-    expect(theme.meta.name, Host4ThemeAssets.defaultThemeName);
+    expect(theme.meta.themeId, Host4ThemeAssets.defaultThemeId);
+    expect(theme.meta.displayName('en'), Host4ThemeAssets.defaultThemeName);
     expect(theme.meta.supportedModes, ['light', 'dark']);
     expect(
       theme.images.pageBackground,
@@ -27,8 +27,12 @@ void main() {
   test('loads packaged catalog JSON and applies every theme', () async {
     final catalog = await Host4ThemeAssets.loadCatalog(rootBundle);
 
-    expect(catalog.map((entry) => entry.id), ['default', 'obsidian', 'mint']);
-    expect(catalog.first.name, '默认主题');
+    expect(catalog.map((entry) => entry.themeKey), [
+      'default',
+      'obsidian',
+      'mint',
+    ]);
+    expect(catalog.first.displayName('zh-CN'), '默认主题');
     expect(
       catalog.first.tokensAssetPath,
       Host4ThemeAssets.defaultTokensAssetPath,
@@ -42,10 +46,124 @@ void main() {
     addTearDown(manager.dispose);
 
     for (final entry in catalog) {
-      await manager.applyTheme(entry.id);
-      expect(manager.currentThemeId, entry.id);
-      expect(manager.theme.meta.id, entry.id);
+      await manager.applyTheme(entry.themeId);
+      expect(manager.currentThemeKey, entry.themeKey);
+      expect(manager.currentThemeId, entry.themeId);
+      expect(manager.theme.meta.themeId, entry.themeId);
     }
+  });
+
+  test('theme identity includes version and names by locale', () async {
+    final catalog = await Host4ThemeAssets.loadCatalog(rootBundle);
+    final first = catalog.first;
+    expect(first.themeKey, 'default');
+    expect(first.themeId, 'default_1.0.0');
+    expect(first.displayName('zh-CN'), '默认主题');
+    expect(first.displayName('en'), 'Default Aurora');
+
+    final manager = Host4ThemeManager(catalog: catalog, bundle: rootBundle);
+    addTearDown(manager.dispose);
+    await manager.applyTheme(first.themeId);
+    expect(manager.currentThemeKey, 'default');
+    expect(manager.currentThemeId, 'default_1.0.0');
+    expect(manager.theme.meta.themeId, 'default_1.0.0');
+  });
+
+  test(
+    'selects different versions of the same theme key by theme ID',
+    () async {
+      final manifest =
+          jsonDecode(_readThemeFile('manifest.json')) as Map<String, dynamic>;
+      final files = <String, String>{};
+      for (final version in ['1', '2']) {
+        final base = 'assets/themes/default-$version/';
+        files['${base}manifest.json'] = jsonEncode({
+          ...manifest,
+          'version': version,
+        });
+        files['${base}tokens.json'] = _readThemeFile('tokens.json');
+        files['${base}asset.json'] = _readThemeFile('asset.json');
+      }
+      final catalog = [
+        for (final version in ['1', '2'])
+          Host4ThemeCatalogEntry(
+            themeKey: 'default',
+            themeName: const [
+              Host4LocalizedThemeName(locale: 'en', name: 'Default'),
+            ],
+            version: version,
+            tokensAssetPath: 'assets/themes/default-$version/tokens.json',
+          ),
+      ];
+      final manager = Host4ThemeManager(
+        catalog: catalog,
+        bundle: _FakeAssetBundle(files),
+      );
+      addTearDown(manager.dispose);
+
+      await manager.applyTheme('default_1');
+      expect(manager.currentThemeId, 'default_1');
+      await manager.applyTheme('default_2');
+      expect(manager.currentThemeId, 'default_2');
+      expect(manager.currentThemeKey, 'default');
+    },
+  );
+
+  test('rejects duplicate theme IDs in a catalog', () async {
+    final catalogJson =
+        jsonDecode(File('assets/themes/catalog.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final entries = catalogJson['themes'] as List<dynamic>;
+    entries.add(Map<String, dynamic>.from(entries.first as Map));
+    final bundle = _FakeAssetBundle({
+      'assets/themes/catalog.json': jsonEncode(catalogJson),
+    });
+
+    await expectLater(
+      Host4ThemeCatalog.loadFromAsset(bundle, 'assets/themes/catalog.json'),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('generated theme ID survives mode changes and differs by job', () async {
+    final tokens =
+        jsonDecode(_readThemeFile('tokens.json')) as Map<String, dynamic>;
+    final manager = Host4ThemeManager(catalog: const [], bundle: rootBundle);
+    addTearDown(manager.dispose);
+    const images = Host4ThemeImages(
+      pageBackground: 'test.png',
+      heroBanner: '',
+      spotIllustration: '',
+      tabItems: [],
+    );
+
+    await manager.applyGeneratedTheme(
+      tokens,
+      themeKey: 'generated:job-a',
+      version: '1',
+      themeName: const [
+        Host4LocalizedThemeName(locale: 'en', name: 'Generated'),
+      ],
+      images: images,
+    );
+    expect(manager.currentThemeId, 'generated:job-a_1');
+    expect(manager.theme.meta.themeId, 'generated:job-a_1');
+
+    await manager.applyMode('dark');
+    expect(manager.currentThemeId, 'generated:job-a_1');
+    expect(manager.theme.meta.themeId, 'generated:job-a_1');
+    expect(manager.currentMode, 'dark');
+
+    await manager.applyGeneratedTheme(
+      tokens,
+      themeKey: 'generated:job-b',
+      version: '1',
+      themeName: const [
+        Host4LocalizedThemeName(locale: 'en', name: 'Generated'),
+      ],
+    );
+    expect(manager.currentThemeId, 'generated:job-b_1');
+    expect(manager.theme.meta.themeId, 'generated:job-b_1');
   });
 
   test(
@@ -62,8 +180,8 @@ void main() {
         'assets/themes/default/tokens.json',
       );
 
-      expect(theme.meta.id, 'default');
-      expect(theme.meta.name, 'Default Aurora');
+      expect(theme.meta.themeId, 'default_1.0.0');
+      expect(theme.meta.displayName('en'), 'Default Aurora');
       expect(theme.meta.mode, 'light');
       expect(theme.meta.supportedModes, ['light', 'dark']);
       expect(theme.colors.brandPrimary, const Color(0xFF774FEF));
@@ -133,8 +251,10 @@ void main() {
   test('throws a clear error for circular token references', () async {
     final cyclicTheme =
         jsonDecode(_readThemeFile('tokens.json')) as Map<String, dynamic>;
-    final brand = ((cyclicTheme['semantic'] as Map<String, dynamic>)['color']
-        as Map<String, dynamic>)['brand'] as Map<String, dynamic>;
+    final brand =
+        ((cyclicTheme['semantic'] as Map<String, dynamic>)['color']
+                as Map<String, dynamic>)['brand']
+            as Map<String, dynamic>;
     brand['primary'] = {
       'light': '{semantic.color.brand.secondary}',
       'dark': '{semantic.color.brand.secondary}',
@@ -145,7 +265,14 @@ void main() {
     };
 
     await expectLater(
-      Host4ThemeLoader.loadFromMap(cyclicTheme),
+      Host4ThemeLoader.loadFromMap(
+        cyclicTheme,
+        themeKey: 'generated:test',
+        version: '1',
+        themeName: const [
+          Host4LocalizedThemeName(locale: 'en', name: 'Generated'),
+        ],
+      ),
       throwsA(
         isA<FormatException>()
             .having(
@@ -194,8 +321,6 @@ class _FakeAssetBundle extends CachingAssetBundle {
 }
 
 String _readThemeFile(String fileName) {
-  final file = File(
-    'assets/themes/default/$fileName',
-  );
+  final file = File('assets/themes/default/$fileName');
   return file.readAsStringSync();
 }

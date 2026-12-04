@@ -48,6 +48,7 @@ dependencies:
     path: ../../packages/host4_flutter_physical_overlay
   host4_flutter_ui:
     path: ../../packages/host4_flutter_ui
+  webview_flutter: ^4.13.1
   host4_flutter_emulator_ui:
     path: ../../packages/host4_flutter_emulator_ui
   host4_flutter_system_status:
@@ -113,6 +114,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/web/theme_demo.html
     - assets/themes/grassland/manifest.json
     - assets/themes/grassland/tokens.json
     - assets/themes/grassland/asset.json

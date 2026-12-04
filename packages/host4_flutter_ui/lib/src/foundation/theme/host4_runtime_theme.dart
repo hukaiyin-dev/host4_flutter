@@ -28,8 +28,9 @@ class Host4RuntimeTheme {
 @immutable
 class Host4ThemeMeta {
   const Host4ThemeMeta({
-    required this.id,
-    required this.name,
+    required this.themeKey,
+    required this.themeName,
+    required this.version,
     required this.schema,
     required this.mode,
     required this.defaultMode,
@@ -37,13 +38,66 @@ class Host4ThemeMeta {
     required this.brightness,
   });
 
-  final String id;
-  final String name;
+  final String themeKey;
+  final List<Host4LocalizedThemeName> themeName;
+  final String version;
+  String get themeId => '${themeKey}_$version';
+  String displayName(String locale) => host4ThemeDisplayName(themeName, locale);
   final String schema;
   final String mode;
   final String defaultMode;
   final List<String> supportedModes;
   final Brightness brightness;
+}
+
+@immutable
+class Host4LocalizedThemeName {
+  const Host4LocalizedThemeName({required this.locale, required this.name});
+
+  final String locale;
+  final String name;
+}
+
+List<Host4LocalizedThemeName> parseHost4ThemeNames(dynamic value) {
+  if (value is! List || value.isEmpty) {
+    throw const FormatException('Theme name list must not be empty.');
+  }
+  return List.unmodifiable(
+    value.map((item) {
+      if (item is! Map ||
+          item['locale'] is! String ||
+          (item['locale'] as String).isEmpty ||
+          item['name'] is! String ||
+          (item['name'] as String).isEmpty) {
+        throw const FormatException('Invalid theme name entry.');
+      }
+      return Host4LocalizedThemeName(
+        locale: item['locale'] as String,
+        name: item['name'] as String,
+      );
+    }),
+  );
+}
+
+String host4ThemeDisplayName(
+  List<Host4LocalizedThemeName> names,
+  String locale,
+) {
+  if (names.isEmpty) throw StateError('Theme name list must not be empty.');
+  final normalized = locale.toLowerCase().replaceAll('_', '-');
+  for (final item in names) {
+    if (item.locale.toLowerCase() == normalized) return item.name;
+  }
+  final language = normalized.split('-').first;
+  for (final item in names) {
+    if (item.locale.toLowerCase().split('-').first == language) {
+      return item.name;
+    }
+  }
+  for (final item in names) {
+    if (item.locale.toLowerCase() == 'en') return item.name;
+  }
+  return names.first.name;
 }
 
 @immutable

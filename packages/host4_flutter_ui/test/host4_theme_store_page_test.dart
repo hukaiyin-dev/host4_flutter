@@ -66,21 +66,21 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey<String>('host4_theme_card_default')),
+      find.byKey(const ValueKey<String>('host4_theme_card_default_1.0.0')),
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey<String>('host4_theme_card_obsidian')),
+      find.byKey(const ValueKey<String>('host4_theme_card_obsidian_1.0.0')),
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey<String>('host4_theme_card_mint')),
+      find.byKey(const ValueKey<String>('host4_theme_card_mint_1.0.0')),
       findsOneWidget,
     );
     expect(_findSemanticsId('theme_store.surface'), findsOneWidget);
-    expect(_findSemanticsId('theme_store.card_default'), findsOneWidget);
-    expect(_findSemanticsId('theme_store.card_obsidian'), findsOneWidget);
-    expect(_findSemanticsId('theme_store.card_mint'), findsOneWidget);
+    expect(_findSemanticsId('theme_store.card_default_1.0.0'), findsOneWidget);
+    expect(_findSemanticsId('theme_store.card_obsidian_1.0.0'), findsOneWidget);
+    expect(_findSemanticsId('theme_store.card_mint_1.0.0'), findsOneWidget);
     expect(_findSemanticsId('theme_store.selected_pill'), findsOneWidget);
 
     final pageRect = tester.getRect(
@@ -90,7 +90,7 @@ void main() {
       find.byKey(const ValueKey<String>('host4_theme_store_top_bar')),
     );
     final firstCardRect = tester.getRect(
-      find.byKey(const ValueKey<String>('host4_theme_card_default')),
+      find.byKey(const ValueKey<String>('host4_theme_card_default_1.0.0')),
     );
     expect(topBarRect.top, pageRect.top);
     expect(topBarRect.left, pageRect.left);
@@ -115,7 +115,7 @@ void main() {
     expect(backTapped, isTrue);
 
     await tester.tap(
-      find.byKey(const ValueKey<String>('host4_theme_card_mint')),
+      find.byKey(const ValueKey<String>('host4_theme_card_mint_1.0.0')),
     );
     await tester.pump();
     await tester.runAsync(() async {
@@ -123,8 +123,8 @@ void main() {
     });
     await tester.pump();
 
-    expect(manager.currentThemeId, 'mint');
-    expect(manager.theme.meta.id, 'mint');
+    expect(manager.currentThemeKey, 'mint');
+    expect(manager.theme.meta.themeKey, 'mint');
   });
 
   testWidgets('theme store displays names from the custom name builder', (
@@ -143,7 +143,7 @@ void main() {
       MaterialApp(
         home: Host4ThemeStorePage(
           manager: manager,
-          themeNameBuilder: (entry) => '本地化-${entry.id}',
+          themeNameBuilder: (entry) => '本地化-${entry.themeKey}',
         ),
       ),
     );
@@ -176,10 +176,10 @@ void main() {
       MaterialApp(
         home: Host4ThemeStorePage(
           manager: manager,
-          themeNameBuilder: (entry) => switch (entry.id) {
+          themeNameBuilder: (entry) => switch (entry.themeKey) {
             'default' => 'Default Theme',
             'obsidian' => 'Obsidian Theme',
-            _ => entry.name,
+            _ => entry.displayName('en'),
           },
         ),
       ),
@@ -197,7 +197,7 @@ void main() {
     expect(tester.getSize(title).height, greaterThan(18));
 
     final card = find.byKey(
-      const ValueKey<String>('host4_theme_card_obsidian'),
+      const ValueKey<String>('host4_theme_card_obsidian_1.0.0'),
     );
     expect(tester.getSize(card).height, greaterThan(124));
     final titleRect = tester.getRect(title);
@@ -242,18 +242,18 @@ void main() {
 
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
-      'host4_theme_card_default',
+      'host4_theme_card_default_1.0.0',
     );
-    expect(manager.currentThemeId, Host4ThemeAssets.defaultThemeId);
+    expect(manager.currentThemeKey, Host4ThemeAssets.defaultThemeKey);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
-      'host4_theme_card_obsidian',
+      'host4_theme_card_obsidian_1.0.0',
     );
     await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
-    expect(manager.currentThemeId, Host4ThemeAssets.defaultThemeId);
+    expect(manager.currentThemeKey, Host4ThemeAssets.defaultThemeKey);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
     await tester.runAsync(() async {
@@ -264,8 +264,8 @@ void main() {
     await tester.pump();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
 
-    expect(manager.currentThemeId, 'obsidian');
-    expect(manager.appliedThemeIds, <String>['obsidian']);
+    expect(manager.currentThemeKey, 'obsidian');
+    expect(manager.appliedThemeIds, <String>['obsidian_1.0.0']);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyB);
     await tester.pump();
@@ -307,7 +307,7 @@ void main() {
       find.byKey(const ValueKey<String>('host4_theme_store_top_bar')),
     );
     final cardRect = tester.getRect(
-      find.byKey(const ValueKey<String>('host4_theme_card_default')),
+      find.byKey(const ValueKey<String>('host4_theme_card_default_1.0.0')),
     );
 
     expect(720 - hintsRect.bottom, lessThan(32));
@@ -344,9 +344,9 @@ void main() {
 
     const expectedIds = <String>[
       'theme_store.surface',
-      'theme_store.card_default',
-      'theme_store.card_obsidian',
-      'theme_store.card_mint',
+      'theme_store.card_default_1.0.0',
+      'theme_store.card_obsidian_1.0.0',
+      'theme_store.card_mint_1.0.0',
       'theme_store.selected_pill',
     ];
     for (final id in expectedIds) {
@@ -388,20 +388,23 @@ void main() {
 
 final List<Host4ThemeCatalogEntry> _testCatalog = <Host4ThemeCatalogEntry>[
   const Host4ThemeCatalogEntry(
-    id: 'default',
-    name: 'Default Aurora',
+    themeKey: 'default',
+    themeName: [Host4LocalizedThemeName(locale: 'en', name: 'Default Aurora')],
+    version: '1.0.0',
     tokensAssetPath: 'assets/themes/default/tokens.json',
     previewColor: '#DDE6FF',
   ),
   const Host4ThemeCatalogEntry(
-    id: 'obsidian',
-    name: 'Obsidian',
+    themeKey: 'obsidian',
+    themeName: [Host4LocalizedThemeName(locale: 'en', name: 'Obsidian')],
+    version: '1.0.0',
     tokensAssetPath: 'assets/themes/obsidian/tokens.json',
     previewColor: '#151A24',
   ),
   const Host4ThemeCatalogEntry(
-    id: 'mint',
-    name: 'Mint',
+    themeKey: 'mint',
+    themeName: [Host4LocalizedThemeName(locale: 'en', name: 'Mint')],
+    version: '1.0.0',
     tokensAssetPath: 'assets/themes/mint/tokens.json',
     previewColor: '#D7FFF0',
   ),

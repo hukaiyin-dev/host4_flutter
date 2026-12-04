@@ -97,8 +97,12 @@ bool _supportsNativeFirebase(TargetPlatform platform) {
 const defaultThemeCatalog = [
   ...Host4ThemeAssets.defaultCatalog,
   Host4ThemeCatalogEntry(
-    id: 'grassland',
-    name: 'Grassland Drift',
+    themeKey: 'grassland',
+    themeName: [
+      Host4LocalizedThemeName(locale: 'zh-CN', name: '草原主题'),
+      Host4LocalizedThemeName(locale: 'en', name: 'Grassland Drift'),
+    ],
+    version: '1.0.0',
     tokensAssetPath: 'assets/themes/grassland/tokens.json',
     previewAssetPath: null,
     previewColor: '#D4EDDA',

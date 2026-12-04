@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Host4 H5 Theme Demo</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page, #eef3ff); color: var(--text, #172033); }
+    main { min-height: 100vh; padding: 24px; background: var(--page-image) center / cover fixed; }
+    .card { max-width: 720px; margin: auto; padding: 24px; border-radius: 20px;
+      background: var(--surface, #fff); box-shadow: 0 16px 45px #0002; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    p { color: var(--muted, #5d6679); line-height: 1.5; }
+    .meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+    .chip { border-radius: 999px; padding: 6px 10px; background: var(--page, #eef3ff); font-size: 12px; }
+    .hero { width: 100%; min-height: 160px; object-fit: cover; border-radius: 14px; margin: 12px 0; }
+    button { border: 0; background: var(--brand, #774fef); color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 15px; }
+    #status { margin-top: 14px; font-size: 12px; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main><section class="card">
+    <h1 id="title">等待 App 主题</h1>
+    <p>此页面由 H5 解析主题 JSON，图片按需向 App 获取并缓存。</p>
+    <div class="meta"><span class="chip" id="identity">—</span><span class="chip" id="mode">—</span></div>
+    <img class="hero" id="hero" alt="主题横幅">
+    <button type="button">主题按钮</button>
+    <div id="status">等待连接…</div>
+  </section></main>
+  <script>
+    (() => {
+      const status = document.getElementById('status');
+      const requests = new Map();
+      const urls = new Set();
+      let current = null;
+      let session = 0;
+      let sequence = 0;
+
+      function post(message) {
+        window.Host4ThemeBridge.postMessage(JSON.stringify(message));
+      }
+
+      function cacheDatabase() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open('host4-theme-resources', 1);
+          request.onupgradeneeded = () => request.result.createObjectStore('resources');
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      const memoryCache = new Map();
+      const database = cacheDatabase().catch(() => null);
+      async function cached(key) {
+        const db = await database;
+        if (!db) return memoryCache.get(key) || null;
+        return new Promise((resolve, reject) => {
+          const request = db.transaction('resources').objectStore('resources').get(key);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error);
+        });
+      }
+      async function save(key, blob) {
+        memoryCache.set(key, blob);
+        const db = await database;
+        if (!db) return;
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction('resources', 'readwrite');
+          transaction.objectStore('resources').put(blob, key);
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error);
+        });
+      }
+
+      function selected(value, mode) {
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          const keys = Object.keys(value);
+          if (keys.length && keys.every(key => key === 'light' || key === 'dark')) {
+            return selected(value[mode], mode);
+          }
+        }
+        return value;
+      }
+      function atPath(root, path, mode) {
+        let value = root;
+        for (const part of path.split('.')) value = selected(value?.[part], mode);
+        return selected(value, mode);
+      }
+      function token(path, theme, depth = 0) {
+        if (depth > 16) throw new Error('主题引用过深');
+        const value = atPath(theme.tokens, path, theme.mode);
+        const match = typeof value === 'string' && /^\{([^}]+)\}$/.exec(value);
+        return match ? token(match[1], theme, depth + 1) : value;
+      }
+      function asset(path, theme) {
+        return atPath(theme.asset, path, theme.mode);
+      }
+      function assetKey(value, theme) {
+        if (typeof value !== 'string' || value.includes('..') || value.includes('://') || value.startsWith('/')) {
+          return null;
+        }
+        return value.startsWith('packages/') || value.startsWith('assets/')
+          ? value : theme.assetBase + value;
+      }
+      function releaseUrls() {
+        for (const url of urls) URL.revokeObjectURL(url);
+        urls.clear();
+      }
+
+      async function resource(resourceKey, theme, activeSession) {
+        const key = `${theme.themeId}|${theme.mode}|${resourceKey}`;
+        let blob = await cached(key).catch(() => memoryCache.get(key) || null);
+        if (blob) {
+          status.textContent = `H5 缓存命中：${resourceKey}`;
+          return blob;
+        }
+        if (theme.assetEndpoint) {
+          const url = new URL(theme.assetEndpoint, location.href);
+          url.searchParams.set('themeId', theme.themeId);
+          url.searchParams.set('resourceKey', resourceKey);
+          status.textContent = `从服务端下载：${resourceKey}`;
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`资源请求失败：${response.status}`);
+          blob = await response.blob();
+          await save(key, blob).catch(() => {});
+          return blob;
+        }
+        status.textContent = `向 App 请求：${resourceKey}`;
+        blob = await new Promise((resolve, reject) => {
+          const requestId = String(++sequence);
+          requests.set(requestId, {resolve, reject, chunks: [], theme, activeSession, key});
+          post({type: 'requestResource', requestId, resourceKey,
+            themeId: theme.themeId, mode: theme.mode});
+        });
+        return blob;
+      }
+
+      async function showImage(element, value, theme, activeSession) {
+        const resourceKey = assetKey(value, theme);
+        if (!resourceKey) return;
+        const blob = await resource(resourceKey, theme, activeSession);
+        if (activeSession !== session) return;
+        const url = URL.createObjectURL(blob);
+        urls.add(url);
+        if (element === 'background') {
+          document.documentElement.style.setProperty('--page-image', `url("${url}")`);
+        } else {
+          document.getElementById(element).src = url;
+        }
+      }
+
+      async function showFont(value, theme, activeSession) {
+        const resourceKey = assetKey(value, theme);
+        if (!resourceKey) return;
+        const blob = await resource(resourceKey, theme, activeSession);
+        if (activeSession !== session) return;
+        const url = URL.createObjectURL(blob);
+        urls.add(url);
+        const font = new FontFace('Host4ThemeFont', `url("${url}")`);
+        await font.load();
+        document.fonts.add(font);
+        document.body.style.fontFamily = 'Host4ThemeFont, system-ui, sans-serif';
+      }
+
+      window.Host4Theme = {
+        async receiveTheme(theme) {
+          if (theme.themeId !== `${theme.themeKey}_${theme.version}` ||
+              theme.manifest?.themeKey !== theme.themeKey ||
+              theme.manifest?.version !== theme.version ||
+              !theme.manifest?.modes?.includes(theme.mode) ||
+              theme.tokens?.schema !== '1.0') {
+            status.textContent = '主题 JSON 身份或模式无效';
+            return;
+          }
+          let colors;
+          try {
+            colors = {
+              page: token('semantic.color.background.page', theme),
+              surface: token('semantic.color.surface.default', theme),
+              text: token('semantic.color.text.primary', theme),
+              muted: token('semantic.color.text.secondary', theme),
+              brand: token('semantic.color.brand.primary', theme),
+            };
+            if (Object.values(colors).some(value => typeof value !== 'string')) {
+              throw new Error('颜色 token 无效');
+            }
+          } catch (error) {
+            status.textContent = `主题 JSON 解析失败：${error}`;
+            return;
+          }
+          session++;
+          const activeSession = session;
+          for (const pending of requests.values()) pending.reject(new Error('主题已切换'));
+          requests.clear();
+          current = theme;
+          releaseUrls();
+          document.documentElement.style.removeProperty('--page-image');
+          document.getElementById('hero').removeAttribute('src');
+          document.getElementById('identity').textContent = theme.themeId;
+          document.getElementById('mode').textContent = theme.mode;
+          const language = (theme.locale || document.documentElement.lang).toLowerCase();
+          document.getElementById('title').textContent =
+            theme.themeName.find(item => item.locale.toLowerCase() === language)?.name ||
+            theme.themeName.find(item => item.locale === 'en')?.name || theme.themeKey;
+          try {
+            const css = document.documentElement.style;
+            css.setProperty('--page', colors.page);
+            css.setProperty('--surface', colors.surface);
+            css.setProperty('--text', colors.text);
+            css.setProperty('--muted', colors.muted);
+            css.setProperty('--brand', colors.brand);
+            status.textContent = 'JSON 已解析，正在获取页面资源';
+            await Promise.all([
+              showImage('background', asset('image.page-background', theme), theme, activeSession),
+              showImage('hero', asset('image.hero-banner', theme), theme, activeSession),
+            ]);
+            const font = asset('font.body', theme);
+            if (font) await showFont(font, theme, activeSession);
+            if (activeSession === session) status.textContent = '主题已应用';
+          } catch (error) {
+            if (activeSession === session) status.textContent = `主题应用失败：${error}`;
+          }
+        },
+        async receiveResourceChunk(chunk) {
+          const pending = requests.get(chunk.requestId);
+          if (!pending || pending.activeSession !== session ||
+              chunk.themeId !== pending.theme.themeId || chunk.mode !== pending.theme.mode) return;
+          pending.chunks[chunk.index] = chunk.data;
+          if (pending.chunks.filter(Boolean).length !== chunk.total) return;
+          requests.delete(chunk.requestId);
+          try {
+            const binary = atob(pending.chunks.join(''));
+            const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+            const blob = new Blob([bytes], {type: chunk.mimeType});
+            await save(pending.key, blob).catch(() => {});
+            pending.resolve(blob);
+          } catch (error) {
+            pending.reject(error);
+          }
+        },
+        receiveResourceError(error) {
+          const pending = requests.get(error.requestId);
+          if (!pending) return;
+          requests.delete(error.requestId);
+          pending.reject(new Error(error.message));
+        },
+      };
+      post({type: 'ready'});
+    })();
+  </script>
+</body>
+</html>

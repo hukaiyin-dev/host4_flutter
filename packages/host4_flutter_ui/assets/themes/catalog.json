@@ -2,22 +2,34 @@
   "schema": "1.0",
   "themes": [
     {
-      "id": "default",
-      "name": "默认主题",
+      "themeKey": "default",
+      "themeName": [
+        {"locale": "zh-CN", "name": "默认主题"},
+        {"locale": "en", "name": "Default Aurora"}
+      ],
+      "version": "1.0.0",
       "tokens": "default/tokens.json",
       "preview": "default/images/theme_preview_default.png",
       "previewColor": "#EEF3FF"
     },
     {
-      "id": "obsidian",
-      "name": "曜石主题",
+      "themeKey": "obsidian",
+      "themeName": [
+        {"locale": "zh-CN", "name": "曜石主题"},
+        {"locale": "en", "name": "Obsidian Pulse"}
+      ],
+      "version": "1.0.0",
       "tokens": "obsidian/tokens.json",
       "preview": "obsidian/theme_preview_obsidian.png",
       "previewColor": "#EEF8FF"
     },
     {
-      "id": "mint",
-      "name": "薄荷主题",
+      "themeKey": "mint",
+      "themeName": [
+        {"locale": "zh-CN", "name": "薄荷主题"},
+        {"locale": "en", "name": "Mint Circuit"}
+      ],
+      "version": "1.0.0",
       "tokens": "mint/tokens.json",
       "preview": "mint/theme_preview_mint.png",
       "previewColor": "#FFF4E6"

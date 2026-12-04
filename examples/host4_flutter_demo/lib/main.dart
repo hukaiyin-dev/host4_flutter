@@ -57,7 +57,7 @@ class _Host4DemoBootstrapState extends State<Host4DemoBootstrap> {
       bundle: widget.bundle ?? rootBundle,
     );
     _bootstrapFuture = Future.wait([
-      _themeManager.initialize('default'),
+      _themeManager.initialize(Host4ThemeAssets.defaultThemeId),
       _loadLocalePref(),
     ]);
     unawaited(ThemeJobStore.instance.load());
