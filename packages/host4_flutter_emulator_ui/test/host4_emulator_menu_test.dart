@@ -383,7 +383,7 @@ void main() {
 
   for (final size in [const Size(844, 390), const Size(390, 844)]) {
     testWidgets(
-      'menu card icon, title, and subtitle stay centered and left-aligned at $size',
+      'menu card icon, title, and subtitle stay vertically centered and column-aligned at $size',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -414,6 +414,8 @@ void main() {
           'exit',
           'continue',
         ];
+        double? expectedIconOffset;
+        double? expectedTitleOffset;
         for (final id in visibleIds) {
           final button = find.byKey(ValueKey<String>('menu.$id'));
           expect(button, findsOneWidget);
@@ -429,20 +431,24 @@ void main() {
 
           final cardRect = tester.getRect(card);
           final contentRect = tester.getRect(contentRow);
-          final leftMargin = contentRect.left - cardRect.left;
-          final rightMargin = cardRect.right - contentRect.right;
-          expect(leftMargin - rightMargin, closeTo(0, 1.0));
           expect(contentRect.center.dy, closeTo(cardRect.center.dy, 1.0));
 
           final iconRect = tester.getRect(
             find.descendant(of: button, matching: find.byType(SvgPicture)),
           );
+          expect(iconRect.center.dy, closeTo(cardRect.center.dy, 1.0));
           final textFinders = find.descendant(
             of: button,
             matching: find.byType(Text),
           );
           final titleRect = tester.getRect(textFinders.first);
-          expect(titleRect.left, greaterThanOrEqualTo(iconRect.right));
+          expect(titleRect.left, greaterThan(iconRect.right));
+          final iconOffset = iconRect.left - cardRect.left;
+          final titleOffset = titleRect.left - cardRect.left;
+          expectedIconOffset ??= iconOffset;
+          expectedTitleOffset ??= titleOffset;
+          expect(iconOffset, closeTo(expectedIconOffset, 0.1));
+          expect(titleOffset, closeTo(expectedTitleOffset, 0.1));
           if (textFinders.evaluate().length > 1) {
             final subtitleRect = tester.getRect(textFinders.last);
             expect(subtitleRect.left, closeTo(titleRect.left, 0.1));
