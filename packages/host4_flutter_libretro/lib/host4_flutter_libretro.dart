@@ -19,6 +19,7 @@ class Host4LibretroController {
     required String romPath,
     required String systemPath,
     required String savePath,
+    bool useRetroArchRuntime = false,
     String? sramBase64,
   }) async {
     _analogFromDpad = const {
@@ -31,6 +32,7 @@ class Host4LibretroController {
       'romPath': romPath,
       'systemPath': systemPath,
       'savePath': savePath,
+      'useRetroArchRuntime': useRetroArchRuntime,
       'sram': sramBase64,
     });
     final textureId =
@@ -110,6 +112,7 @@ class Host4LibretroView extends StatefulWidget {
     required this.systemPath,
     required this.savePath,
     required this.sramBase64,
+    this.useRetroArchRuntime = false,
     required this.onControllerReady,
     required this.onLaunched,
     required this.onError,
@@ -121,6 +124,7 @@ class Host4LibretroView extends StatefulWidget {
   final String systemPath;
   final String savePath;
   final String? sramBase64;
+  final bool useRetroArchRuntime;
   final ValueChanged<Host4LibretroController> onControllerReady;
   final VoidCallback onLaunched;
   final ValueChanged<Object> onError;
@@ -147,6 +151,7 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
         romPath: widget.romPath,
         systemPath: widget.systemPath,
         savePath: widget.savePath,
+        useRetroArchRuntime: widget.useRetroArchRuntime,
         sramBase64: widget.sramBase64,
       );
       if (!mounted) {
@@ -169,10 +174,12 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
       : Center(
           child: AspectRatio(
             aspectRatio: _aspectRatio,
-            child: Texture(
-              textureId: _textureId!,
-              filterQuality: FilterQuality.none,
-            ),
+            child: _textureId == -1
+                ? const UiKitView(viewType: 'host4_flutter_libretro/retroarch')
+                : Texture(
+                    textureId: _textureId!,
+                    filterQuality: FilterQuality.none,
+                  ),
           ),
         );
 
