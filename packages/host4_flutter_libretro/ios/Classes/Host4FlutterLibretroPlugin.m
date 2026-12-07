@@ -232,8 +232,10 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
     }
     self.running = YES;
     if (retro_set_controller_port_device) retro_set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
-    NSData *sram = [[NSData alloc] initWithBase64EncodedString:arguments[@"sram"] ?: @""
-                                                     options:0];
+    id sramValue = arguments[@"sram"];
+    NSData *sram = [sramValue isKindOfClass:NSString.class]
+        ? [[NSData alloc] initWithBase64EncodedString:sramValue options:0]
+        : nil;
     if (sram.length && self.coreGetMemoryData && self.coreGetMemorySize) {
       size_t size = self.coreGetMemorySize(RETRO_MEMORY_SAVE_RAM);
       void *memory = self.coreGetMemoryData(RETRO_MEMORY_SAVE_RAM);
