@@ -20,6 +20,8 @@ flutter:
   plugin:
     platforms:
       android:
+        package: com.host4.libretro
+        pluginClass: Host4FlutterLibretroPlugin
         ffiPlugin: true
       ios:
         pluginClass: Host4FlutterLibretroPlugin
