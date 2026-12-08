@@ -171,15 +171,15 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
 
   Widget build(BuildContext context) => _textureId == null
       ? const ColoredBox(color: Colors.black)
+      : _textureId == -1
+      ? const UiKitView(viewType: 'host4_flutter_libretro/retroarch')
       : Center(
           child: AspectRatio(
             aspectRatio: _aspectRatio,
-            child: _textureId == -1
-                ? const UiKitView(viewType: 'host4_flutter_libretro/retroarch')
-                : Texture(
-                    textureId: _textureId!,
-                    filterQuality: FilterQuality.none,
-                  ),
+            child: Texture(
+              textureId: _textureId!,
+              filterQuality: FilterQuality.none,
+            ),
           ),
         );
 

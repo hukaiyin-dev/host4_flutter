@@ -47,7 +47,7 @@ typedef BOOL (*RAEmbedLoad)(NSData *);
 }
 - (instancetype)initWithFrame:(CGRect)frame gameView:(UIView *)gameView {
   if ((self = [super init])) {
-    _container = [[UIView alloc] initWithFrame:frame];
+    _container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, frame.size.width, frame.size.height)];
     if (gameView) {
       gameView.frame = _container.bounds;
       gameView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -213,7 +213,7 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
           stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
     };
     NSString *config = [NSString stringWithFormat:
-        @"system_directory = \"%@\"\nsavefile_directory = \"%@\"\nsavestate_directory = \"%@\"\n",
+        @"system_directory = \"%@\"\nsavefile_directory = \"%@\"\nsavestate_directory = \"%@\"\nvideo_driver = \"gl\"\n",
         escape(system), escape(save), escape(save)];
     self.raConfigPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
         [NSString stringWithFormat:@"pantas-retroarch-%@.cfg", NSUUID.UUID.UUIDString]];

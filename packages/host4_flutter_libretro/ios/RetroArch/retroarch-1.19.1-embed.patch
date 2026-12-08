@@ -1,6 +1,6 @@
 --- a/ui/drivers/ui_cocoatouch.m
 +++ b/ui/drivers/ui_cocoatouch.m
-@@ -31,9 +31,11 @@
+@@ -31,9 +31,12 @@
  #include "../../audio/audio_driver.h"
  #include "../../configuration.h"
  #include "../../frontend/frontend.h"
@@ -8,6 +8,7 @@
  #include "../../input/drivers/cocoa_input.h"
  #include "../../input/drivers_keyboard/keyboard_event_apple.h"
  #include "../../retroarch.h"
++#include "../../runloop.h"
 +#include "../../core.h"
  #include "../../tasks/task_content.h"
  #include "../../verbosity.h"
@@ -58,7 +59,7 @@
  }
  
  - (void)applicationWillResignActive:(UIApplication *)application
-@@ -909,6 +920,111 @@
+@@ -909,6 +921,113 @@
  
  @end
  
@@ -70,11 +71,12 @@
 +   apple_platform = embedded_instance;
 +   UIView *view = [CocoaView get].view;
 +   char program[] = "retroarch";
-+   char append[] = "--appendconfig";
++   char append[] = "--config";
 +   char option[] = "-L";
 +   char *arguments[] = {program, append, (char *)config, option, (char *)core, (char *)rom, NULL};
 +   if (rarch_main(6, arguments, NULL) != 0)
 +   {
++      runloop_system_info_free();
 +      embedded_instance = nil;
 +      apple_platform = nil;
 +      return nil;
@@ -95,6 +97,7 @@
 +      return;
 +   rarch_stop_draw_observer();
 +   retroarch_main_quit();
++   runloop_system_info_free();
 +   ra_embed_clear_buttons();
 +   embedded_instance = nil;
 +   apple_platform = nil;
@@ -287,3 +290,16 @@
  				ASSETCATALOG_COMPILER_APPICON_NAME = Default;
  				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
  				CODE_SIGN_ENTITLEMENTS = "$(IOS_CODE_SIGN_ENTITLEMENTS)";
+--- a/configuration.c
++++ b/configuration.c
+@@ -3176,7 +3176,8 @@
+                settings->paths.directory_menu_config,
+                FILE_PATH_MAIN_CONFIG,
+                sizeof(config_file_path));
+-         path_set(RARCH_PATH_CONFIG,
+-               config_file_path);
++         if (path_is_empty(RARCH_PATH_CONFIG))
++            path_set(RARCH_PATH_CONFIG,
++                  config_file_path);
+       }
+ #endif
