@@ -8,6 +8,7 @@ Pod::Spec.new do |s|
   s.author           = { 'Host4' => 'dev@example.com' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*.{h,m}'
+  s.vendored_frameworks = 'Frameworks/RetroArchRuntime.xcframework'
   s.dependency 'Flutter'
   s.frameworks = ['AVFoundation', 'CoreVideo', 'OpenGLES']
   s.platform = :ios, '15.0'

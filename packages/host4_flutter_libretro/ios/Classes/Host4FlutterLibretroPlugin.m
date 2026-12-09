@@ -4,6 +4,7 @@
 #import <CoreVideo/CoreVideo.h>
 #import <OpenGLES/EAGL.h>
 #import <OpenGLES/ES3/gl.h>
+#import <UIKit/UIKit.h>
 #import <dlfcn.h>
 #import "Libretro/libretro.h"
 
@@ -27,6 +28,36 @@ typedef bool (*CoreSerialize)(void *, size_t);
 typedef bool (*CoreUnserialize)(const void *, size_t);
 typedef void *(*CoreGetMemoryData)(unsigned);
 typedef size_t (*CoreGetMemorySize)(unsigned);
+typedef UIView *(*RAEmbedStart)(const char *, const char *, const char *, NSData *);
+typedef void (*RAEmbedStop)(void);
+typedef void (*RAEmbedButton)(unsigned, unsigned, bool);
+typedef void (*RAEmbedAxis)(unsigned, unsigned, int16_t, int16_t);
+typedef void (*RAEmbedVoid)(void);
+typedef void (*RAEmbedRate)(double);
+typedef double (*RAEmbedAspect)(void);
+typedef NSData *(*RAEmbedSave)(void);
+typedef BOOL (*RAEmbedLoad)(NSData *);
+
+@interface Host4RetroArchPlatformView : NSObject <FlutterPlatformView>
+- (instancetype)initWithFrame:(CGRect)frame gameView:(UIView *)gameView;
+@end
+
+@implementation Host4RetroArchPlatformView {
+  UIView *_container;
+}
+- (instancetype)initWithFrame:(CGRect)frame gameView:(UIView *)gameView {
+  if ((self = [super init])) {
+    _container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, frame.size.width, frame.size.height)];
+    if (gameView) {
+      gameView.frame = _container.bounds;
+      gameView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+      [_container addSubview:gameView];
+    }
+  }
+  return self;
+}
+- (UIView *)view { return _container; }
+@end
 
 @class Host4FlutterLibretroPlugin;
 static __weak Host4FlutterLibretroPlugin *currentHost;
@@ -40,7 +71,7 @@ static int Host4LibretroButtonId(NSString *button);
 static uintptr_t Host4LibretroCurrentFramebuffer(void);
 static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
 
-@interface Host4FlutterLibretroPlugin () <FlutterTexture> {
+@interface Host4FlutterLibretroPlugin () <FlutterTexture, FlutterPlatformViewFactory> {
 @public
   uint16_t _buttons[4];
   int16_t _axes[4][2][2];
@@ -67,6 +98,9 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
 @property(nonatomic, assign) char *savePath;
 @property(nonatomic, assign) char *corePath;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSData *> *coreOptions;
+@property(nonatomic, assign) void *raLibrary;
+@property(nonatomic, strong) UIView *raGameView;
+@property(nonatomic, strong) NSString *raConfigPath;
 @property(nonatomic, assign) CoreDeinit coreDeinit;
 @property(nonatomic, assign) CoreRun coreRun;
 @property(nonatomic, assign) CoreReset coreReset;
@@ -94,6 +128,17 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
   plugin.channel = [FlutterMethodChannel methodChannelWithName:@"host4_flutter_libretro"
                                                binaryMessenger:registrar.messenger];
   [registrar addMethodCallDelegate:plugin channel:plugin.channel];
+  [registrar registerViewFactory:plugin withId:@"host4_flutter_libretro/retroarch"];
+}
+
+- (NSObject<FlutterMessageCodec> *)createArgsCodec {
+  return [FlutterStandardMessageCodec sharedInstance];
+}
+
+- (NSObject<FlutterPlatformView> *)createWithFrame:(CGRect)frame
+                                    viewIdentifier:(int64_t)viewId
+                                         arguments:(id)arguments {
+  return [[Host4RetroArchPlatformView alloc] initWithFrame:frame gameView:self.raGameView];
 }
 
 - (CVPixelBufferRef)copyPixelBuffer {
@@ -107,6 +152,18 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
   NSDictionary *arguments = [call.arguments isKindOfClass:NSDictionary.class]
       ? call.arguments : @{};
   NSString *method = call.method;
+  BOOL raLaunch = [method isEqualToString:@"launch"] &&
+      [arguments[@"useRetroArchRuntime"] boolValue];
+  if (raLaunch || (self.raGameView && ![method isEqualToString:@"launch"])) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      NSError *error = nil;
+      id value = [self performRetroArchMethod:method arguments:arguments error:&error];
+      result(error ? [FlutterError errorWithCode:@"libretro_error"
+                                          message:error.localizedDescription details:nil]
+                   : value ?: [NSNull null]);
+    });
+    return;
+  }
   dispatch_async(self.coreQueue, ^{
     NSError *error = nil;
     id value = [self performMethod:method arguments:arguments error:&error];
@@ -120,6 +177,138 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
       }
     });
   });
+}
+
+- (id)performRetroArchMethod:(NSString *)method
+                  arguments:(NSDictionary *)arguments
+                      error:(NSError **)error {
+  if ([method isEqualToString:@"launch"]) {
+    NSString *binary = [[[NSBundle mainBundle] privateFrameworksPath]
+        stringByAppendingPathComponent:@"RetroArchRuntime.framework/RetroArchRuntime"];
+    if (!self.raLibrary) self.raLibrary = dlopen(binary.fileSystemRepresentation, RTLD_NOW | RTLD_LOCAL);
+    if (!self.raLibrary) {
+      *error = [self error:[NSString stringWithUTF8String:dlerror() ?: "Unable to load RetroArch runtime"]];
+      return nil;
+    }
+    NSString *core = [[[NSBundle mainBundle] privateFrameworksPath]
+        stringByAppendingPathComponent:[arguments[@"core"] stringByAppendingString:@".dylib"]];
+    NSString *rom = arguments[@"romPath"];
+    if (![[NSFileManager defaultManager] fileExistsAtPath:core] ||
+        ![[NSFileManager defaultManager] fileExistsAtPath:rom]) {
+      *error = [self error:@"RetroArch core or ROM is unavailable"];
+      return nil;
+    }
+    NSString *system = arguments[@"systemPath"];
+    NSString *save = arguments[@"savePath"];
+    if (![system isKindOfClass:NSString.class] || ![save isKindOfClass:NSString.class]) {
+      *error = [self error:@"RetroArch system or save path is unavailable"];
+      return nil;
+    }
+    NSFileManager *files = NSFileManager.defaultManager;
+    if (![files createDirectoryAtPath:system withIntermediateDirectories:YES attributes:nil error:error] ||
+        ![files createDirectoryAtPath:save withIntermediateDirectories:YES attributes:nil error:error])
+      return nil;
+    NSString *(^escape)(NSString *) = ^NSString *(NSString *path) {
+      return [[path stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
+          stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
+    };
+    NSString *config = [NSString stringWithFormat:
+        @"system_directory = \"%@\"\nsavefile_directory = \"%@\"\nsavestate_directory = \"%@\"\nvideo_driver = \"gl\"\n",
+        escape(system), escape(save), escape(save)];
+    self.raConfigPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
+        [NSString stringWithFormat:@"pantas-retroarch-%@.cfg", NSUUID.UUID.UUIDString]];
+    if (![config writeToFile:self.raConfigPath atomically:YES encoding:NSUTF8StringEncoding error:error]) {
+      self.raConfigPath = nil;
+      return nil;
+    }
+    id value = arguments[@"sram"];
+    NSData *sram = [value isKindOfClass:NSString.class]
+        ? [[NSData alloc] initWithBase64EncodedString:value options:0] : nil;
+    RAEmbedStart start = (RAEmbedStart)dlsym(self.raLibrary, "ra_embed_start");
+    self.raGameView = start ? start(core.fileSystemRepresentation, rom.fileSystemRepresentation,
+                                   self.raConfigPath.fileSystemRepresentation, sram) : nil;
+    if (!self.raGameView) {
+      [files removeItemAtPath:self.raConfigPath error:nil];
+      self.raConfigPath = nil;
+      *error = [self error:@"RetroArch could not start this game"];
+      return nil;
+    }
+    RAEmbedAspect getAspect = (RAEmbedAspect)dlsym(self.raLibrary, "ra_embed_aspect_ratio");
+    double aspectRatio = getAspect ? getAspect() : 0;
+    return @{@"textureId": @(-1), @"aspectRatio": @(aspectRatio > 0 ? aspectRatio : 4.0 / 3.0)};
+  }
+  if ([method isEqualToString:@"stop"]) {
+    RAEmbedStop stop = (RAEmbedStop)dlsym(self.raLibrary, "ra_embed_stop");
+    if (stop) stop();
+    self.raGameView = nil;
+    if (self.raConfigPath) [NSFileManager.defaultManager removeItemAtPath:self.raConfigPath error:nil];
+    self.raConfigPath = nil;
+    return @YES;
+  }
+  if (!self.raGameView) {
+    *error = [self error:@"No RetroArch game is running"];
+    return nil;
+  }
+  if ([method isEqualToString:@"button"]) {
+    int player = [arguments[@"player"] intValue] - 1;
+    int button = Host4LibretroButtonId(arguments[@"button"]);
+    if (player < 0 || player >= 4 || button < 0) {
+      *error = [self error:@"Invalid player or button"];
+      return nil;
+    }
+    RAEmbedButton send = (RAEmbedButton)dlsym(self.raLibrary, "ra_embed_set_button");
+    if (send) send(player, button, [arguments[@"down"] boolValue]);
+    return @YES;
+  }
+  if ([method isEqualToString:@"axis"]) {
+    int player = [arguments[@"player"] intValue] - 1;
+    int stick = [arguments[@"stick"] intValue];
+    if (player < 0 || player >= 4 || stick < 0 || stick > 1) {
+      *error = [self error:@"Invalid player or stick"];
+      return nil;
+    }
+    int x = MAX(-32767, MIN(32767, [arguments[@"x"] intValue]));
+    int y = MAX(-32767, MIN(32767, [arguments[@"y"] intValue]));
+    RAEmbedAxis send = (RAEmbedAxis)dlsym(self.raLibrary, "ra_embed_set_axis");
+    if (send) send(player, stick, x, -y);
+    return @YES;
+  }
+  if ([method isEqualToString:@"pause"] || [method isEqualToString:@"resume"] ||
+      [method isEqualToString:@"restart"]) {
+    const char *symbol = [method isEqualToString:@"pause"] ? "ra_embed_pause" :
+        [method isEqualToString:@"resume"] ? "ra_embed_resume" : "ra_embed_reset";
+    RAEmbedVoid action = (RAEmbedVoid)dlsym(self.raLibrary, symbol);
+    if (action) action();
+    return @YES;
+  }
+  if ([method isEqualToString:@"setRate"]) {
+    RAEmbedRate setRate = (RAEmbedRate)dlsym(self.raLibrary, "ra_embed_set_rate");
+    if (setRate) setRate(MAX(1.0, MIN(4.0, [arguments[@"rate"] doubleValue])));
+    return @YES;
+  }
+  if ([method isEqualToString:@"saveState"] || [method isEqualToString:@"saveSram"]) {
+    RAEmbedSave save = (RAEmbedSave)dlsym(self.raLibrary,
+        [method isEqualToString:@"saveState"] ? "ra_embed_save_state" : "ra_embed_save_sram");
+    NSData *data = save ? save() : nil;
+    if (!data && [method isEqualToString:@"saveState"]) {
+      *error = [self error:@"Core does not support save states"];
+      return nil;
+    }
+    return [data base64EncodedStringWithOptions:0] ?: @"";
+  }
+  if ([method isEqualToString:@"loadState"]) {
+    id value = arguments[@"state"];
+    NSData *data = [value isKindOfClass:NSString.class]
+        ? [[NSData alloc] initWithBase64EncodedString:value options:0] : nil;
+    RAEmbedLoad load = (RAEmbedLoad)dlsym(self.raLibrary, "ra_embed_load_state");
+    if (!data || !load || !load(data)) {
+      *error = [self error:@"Failed to load state"];
+      return nil;
+    }
+    return @YES;
+  }
+  *error = [self error:[NSString stringWithFormat:@"Unsupported RetroArch action: %@", method]];
+  return nil;
 }
 
 - (id)performMethod:(NSString *)method
