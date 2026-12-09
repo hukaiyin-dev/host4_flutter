@@ -26,9 +26,8 @@ class Host4LibretroController {
     }
   }
 
-  // Texture launches replace the game on a single native method channel.
-  static Host4LibretroController? _textureOwner;
-  bool get _ownsSession => _viewScoped || identical(_textureOwner, this);
+  static Host4LibretroController? _sessionOwner;
+  bool get _ownsSession => _viewScoped || identical(_sessionOwner, this);
 
   final bool _viewScoped;
   final MethodChannel _channel;
@@ -40,30 +39,27 @@ class Host4LibretroController {
     (_) => <String>{},
   );
 
-  Future<({int textureId, double aspectRatio})> launch({
+  Future<void> launch({
     required String core,
     required String romPath,
     required String systemPath,
     required String savePath,
-    bool useRetroArchRuntime = false,
     String? sramBase64,
   }) async {
-    final texture = await _start(
+    await _start(
       core: core,
       romPath: romPath,
       systemPath: systemPath,
       savePath: savePath,
       sramBase64: sramBase64,
     );
-    return texture ?? (throw StateError('Missing libretro texture'));
   }
 
-  Future<({int textureId, double aspectRatio})?> _start({
+  Future<void> _start({
     required String core,
     required String romPath,
     required String systemPath,
     required String savePath,
-    bool useRetroArchRuntime = false,
     String? sramBase64,
   }) async {
     _analogFromDpad = const {
@@ -73,14 +69,13 @@ class Host4LibretroController {
     }.contains(core);
     if (!_viewScoped) {
       if (_disposed) throw StateError('The libretro controller was disposed');
-      _textureOwner = this;
+      _sessionOwner = this;
     }
     final launch = _channel.invokeMethod<Object?>('launch', {
       'core': core,
       'romPath': romPath,
       'systemPath': systemPath,
       'savePath': savePath,
-      'useRetroArchRuntime': useRetroArchRuntime,
       'sram': sramBase64,
     });
     if (_viewScoped) {
@@ -88,15 +83,9 @@ class Host4LibretroController {
       if (ready != true) {
         throw StateError('RetroArch did not present a game frame');
       }
-      return null;
+      return;
     }
-    final response = await launch;
-    if (response is! Map || response['textureId'] is! int) {
-      throw StateError('Missing libretro texture');
-    }
-    final textureId = response['textureId'] as int;
-    final aspectRatio = (response['aspectRatio'] as num?)?.toDouble() ?? 4 / 3;
-    return (textureId: textureId, aspectRatio: aspectRatio);
+    await launch;
   }
 
   Future<Object?> _waitForFirstFrame(Future<Object?> launch) async {
@@ -196,7 +185,7 @@ class Host4LibretroController {
 
   Future<void> exit() async {
     if (!_ownsSession) return;
-    if (!_viewScoped) _textureOwner = null;
+    if (!_viewScoped) _sessionOwner = null;
     await _channel.invokeMethod<bool>('stop');
   }
 
@@ -245,7 +234,6 @@ class Host4LibretroView extends StatefulWidget {
     required this.systemPath,
     required this.savePath,
     required this.sramBase64,
-    this.useRetroArchRuntime = false,
     required this.onControllerReady,
     required this.onLaunched,
     required this.onError,
@@ -257,7 +245,6 @@ class Host4LibretroView extends StatefulWidget {
   final String systemPath;
   final String savePath;
   final String? sramBase64;
-  final bool useRetroArchRuntime;
   final ValueChanged<Host4LibretroController> onControllerReady;
   final VoidCallback onLaunched;
   final ValueChanged<Object> onError;
@@ -269,7 +256,7 @@ class Host4LibretroView extends StatefulWidget {
 class _Host4LibretroViewState extends State<Host4LibretroView> {
   Host4LibretroController? _controller;
 
-  Future<({int textureId, double aspectRatio})?> _launch(int? viewId) async {
+  Future<void> _launch(int? viewId) async {
     if (!mounted) return null;
     final controller = Host4LibretroController._(
       viewId,
@@ -279,19 +266,18 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
     );
     _controller = controller;
     try {
-      final texture = await controller._start(
+      await controller._start(
         core: widget.core,
         romPath: widget.romPath,
         systemPath: widget.systemPath,
         savePath: widget.savePath,
-        useRetroArchRuntime: widget.useRetroArchRuntime,
         sramBase64: widget.sramBase64,
       );
       if (!mounted || controller._disposed || !controller._ownsSession)
         return null;
       widget.onControllerReady(controller);
       widget.onLaunched();
-      return texture;
+      return;
     } catch (error) {
       if (!mounted || controller._disposed || !controller._ownsSession)
         return null;

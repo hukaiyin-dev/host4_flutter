@@ -152,30 +152,12 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
   NSDictionary *arguments = [call.arguments isKindOfClass:NSDictionary.class]
       ? call.arguments : @{};
   NSString *method = call.method;
-  BOOL raLaunch = [method isEqualToString:@"launch"] &&
-      [arguments[@"useRetroArchRuntime"] boolValue];
-  if (raLaunch || (self.raGameView && ![method isEqualToString:@"launch"])) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-      NSError *error = nil;
-      id value = [self performRetroArchMethod:method arguments:arguments error:&error];
-      result(error ? [FlutterError errorWithCode:@"libretro_error"
-                                          message:error.localizedDescription details:nil]
-                   : value ?: [NSNull null]);
-    });
-    return;
-  }
-  dispatch_async(self.coreQueue, ^{
+  dispatch_async(dispatch_get_main_queue(), ^{
     NSError *error = nil;
-    id value = [self performMethod:method arguments:arguments error:&error];
-    dispatch_async(dispatch_get_main_queue(), ^{
-      if (error) {
-        result([FlutterError errorWithCode:@"libretro_error"
-                                  message:error.localizedDescription
-                                  details:nil]);
-      } else {
-        result(value ?: [NSNull null]);
-      }
-    });
+    id value = [self performRetroArchMethod:method arguments:arguments error:&error];
+    result(error ? [FlutterError errorWithCode:@"libretro_error"
+                                        message:error.localizedDescription details:nil]
+                 : value ?: [NSNull null]);
   });
 }
 
@@ -233,9 +215,7 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
       *error = [self error:@"RetroArch could not start this game"];
       return nil;
     }
-    RAEmbedAspect getAspect = (RAEmbedAspect)dlsym(self.raLibrary, "ra_embed_aspect_ratio");
-    double aspectRatio = getAspect ? getAspect() : 0;
-    return @{@"textureId": @(-1), @"aspectRatio": @(aspectRatio > 0 ? aspectRatio : 4.0 / 3.0)};
+    return @YES;
   }
   if ([method isEqualToString:@"stop"]) {
     RAEmbedStop stop = (RAEmbedStop)dlsym(self.raLibrary, "ra_embed_stop");

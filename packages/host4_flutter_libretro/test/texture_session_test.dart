@@ -66,6 +66,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.pump();
   }
 
   testWidgets(
@@ -75,11 +76,11 @@ void main() {
       final first = controllers.single;
       await show(tester, 'next.nes');
       expect(await controllers.last.saveState(), 'next.nes');
-      expect(tester.widget<Texture>(find.byType(Texture)).textureId, 7);
+      expect(find.byType(UiKitView), findsOneWidget);
       await first.exit();
       expect(current, 'next.nes');
       await tester.pumpWidget(const SizedBox());
-      expect(stopped, ['next.nes']);
+      expect(stopped.whereType<String>(), ['next.nes']);
       expect(errors, isEmpty);
     },
     variant: ios,
@@ -123,7 +124,7 @@ void main() {
       expect(controllers, isEmpty);
       await show(tester, 'retry.nes');
       expect(await controllers.single.saveState(), 'retry.nes');
-      expect(tester.widget<Texture>(find.byType(Texture)).textureId, 7);
+      expect(find.byType(UiKitView), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       expect(stopped.whereType<String>(), ['retry.nes']);
     },
@@ -135,13 +136,12 @@ void main() {
     (tester) async {
       final controller = Host4LibretroController();
       Future<void> launch(String rom) async {
-        final texture = await controller.launch(
+        await controller.launch(
           core: 'fceumm_libretro_ios',
           romPath: rom,
           systemPath: '/system',
           savePath: '/save',
         );
-        expect(texture.textureId, 7);
       }
 
       await launch('one.nes');
@@ -152,7 +152,7 @@ void main() {
       controller.dispose();
       controller.dispose();
       await controller.exit();
-      expect(stopped, ['one.nes', 'two.nes']);
+      expect(stopped.whereType<String>(), ['one.nes', 'two.nes']);
     },
     variant: ios,
   );

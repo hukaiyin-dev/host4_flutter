@@ -8,8 +8,7 @@ import 'package:flutter/widgets.dart';
 class Host4GameSurface extends StatefulWidget {
   const Host4GameSurface({super.key, required this.onCreated});
 
-  final Future<({int textureId, double aspectRatio})?> Function(int? viewId)
-  onCreated;
+  final Future<void> Function(int? viewId) onCreated;
 
   @override
   State<Host4GameSurface> createState() => _Host4GameSurfaceState();
@@ -17,7 +16,7 @@ class Host4GameSurface extends StatefulWidget {
 
 class _Host4GameSurfaceState extends State<Host4GameSurface> {
   static const _viewType = 'host4_flutter_libretro/game_surface';
-  ({int textureId, double aspectRatio})? _texture;
+  bool _ready = false;
 
   bool get _usesPlatformView =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -25,28 +24,19 @@ class _Host4GameSurfaceState extends State<Host4GameSurface> {
   @override
   void initState() {
     super.initState();
-    if (!_usesPlatformView) unawaited(_createTexture());
+    if (!_usesPlatformView) unawaited(_createView());
   }
 
-  Future<void> _createTexture() async {
-    final texture = await widget.onCreated(null);
-    if (mounted && texture != null) setState(() => _texture = texture);
+  Future<void> _createView() async {
+    await widget.onCreated(null);
+    if (mounted) setState(() => _ready = true);
   }
 
   @override
   Widget build(BuildContext context) {
     if (!_usesPlatformView) {
-      final texture = _texture;
-      if (texture == null) return const ColoredBox(color: Color(0xff000000));
-      return Center(
-        child: AspectRatio(
-          aspectRatio: texture.aspectRatio,
-          child: Texture(
-            textureId: texture.textureId,
-            filterQuality: FilterQuality.none,
-          ),
-        ),
-      );
+      if (!_ready) return const ColoredBox(color: Color(0xff000000));
+      return const UiKitView(viewType: 'host4_flutter_libretro/retroarch');
     }
     final direction = Directionality.of(context);
     return PlatformViewLink(
@@ -64,7 +54,7 @@ class _Host4GameSurfaceState extends State<Host4GameSurface> {
           onFocus: () => params.onFocusChanged(true),
         )..addOnPlatformViewCreatedListener(params.onPlatformViewCreated);
         controller.addOnPlatformViewCreatedListener((id) {
-          if (mounted) widget.onCreated(id);
+          if (mounted) unawaited(widget.onCreated(id));
         });
         return controller;
       },
