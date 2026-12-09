@@ -157,6 +157,19 @@ static void host4_stop(JNIEnv *env)
 
 static int commands_pending;
 
+static bool host4_load_state(JNIEnv *env, jbyteArray state)
+{
+   jsize size = (*env)->GetArrayLength(env, state);
+   jbyte *bytes = (*env)->GetByteArrayElements(env, state, NULL);
+   if (!bytes)
+      return false;
+   /* FB Alpha 2012 initializes its state size on the first query. */
+   core_serialize_size();
+   bool ok = content_deserialize_state(bytes, size);
+   (*env)->ReleaseByteArrayElements(env, state, bytes, JNI_ABORT);
+   return ok;
+}
+
 static bool host4_restore(JNIEnv *env)
 {
    runloop_state_t *loop = runloop_state_get_ptr();
@@ -168,28 +181,21 @@ static bool host4_restore(JNIEnv *env)
       return false;
 
    jbyteArray sram = host4.initial_sram;
-   if (sram && (*env)->GetArrayLength(env, sram) > 0)
+   jsize sram_size = sram ? (*env)->GetArrayLength(env, sram) : 0;
+   if (sram_size > 0)
    {
       retro_ctx_memory_info_t memory = {.id = RETRO_MEMORY_SAVE_RAM};
-      if (!core_get_memory(&memory) || !memory.data
-            || memory.size != (size_t)(*env)->GetArrayLength(env, sram))
+      if (!core_get_memory(&memory) || !memory.data || (size_t)sram_size > memory.size)
+      {
+         RARCH_ERR("[Host4] Cannot restore SRAM: saved=%d, available=%zu.\n",
+               (int)sram_size, memory.size);
          return false;
-      (*env)->GetByteArrayRegion(env, sram, 0, (jsize)memory.size, memory.data);
+      }
+      (*env)->GetByteArrayRegion(env, sram, 0, sram_size, memory.data);
       if ((*env)->ExceptionCheck(env))
          return false;
    }
-   jbyteArray state = host4.initial_state;
-   if (state)
-   {
-      jbyte *bytes = (*env)->GetByteArrayElements(env, state, NULL);
-      if (!bytes)
-         return false;
-      bool ok = content_deserialize_state(bytes, (*env)->GetArrayLength(env, state));
-      (*env)->ReleaseByteArrayElements(env, state, bytes, JNI_ABORT);
-      if (!ok)
-         return false;
-   }
-   return true;
+   return !host4.initial_state || host4_load_state(env, host4.initial_state);
 }
 
 static void host4_process_events(void)
@@ -366,15 +372,7 @@ JNIEXPORT jbyteArray JNICALL HOST4_JNI(saveState)(JNIEnv *env, jclass type)
 
 JNIEXPORT jboolean JNICALL HOST4_JNI(loadState)(JNIEnv *env, jclass type, jbyteArray state)
 {
-   if (!host4.running || !state)
-      return JNI_FALSE;
-   jsize size = (*env)->GetArrayLength(env, state);
-   jbyte *bytes = (*env)->GetByteArrayElements(env, state, NULL);
-   if (!bytes)
-      return JNI_FALSE;
-   bool ok = content_deserialize_state(bytes, size);
-   (*env)->ReleaseByteArrayElements(env, state, bytes, JNI_ABORT);
-   return ok;
+   return host4.running && state && host4_load_state(env, state);
 }
 
 JNIEXPORT jbyteArray JNICALL HOST4_JNI(saveSram)(JNIEnv *env, jclass type)

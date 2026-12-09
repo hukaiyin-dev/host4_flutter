@@ -17,14 +17,8 @@ final class BundledCore {
     private BundledCore() {}
 
     static File resolve(Context context, String core) throws IOException {
-        switch (core) {
-            case "fceumm":
-            case "genesis_plus_gx":
-            case "mgba":
-            case "snes9x":
-                break;
-            default:
-                throw new IOException("Unsupported Android core: " + core);
+        if (core == null || !core.matches("[a-z0-9_]+")) {
+            throw new IOException("Invalid Android core identifier: " + core);
         }
         String filename = "lib" + core + "_libretro.so";
         ApplicationInfo app = context.getApplicationInfo();

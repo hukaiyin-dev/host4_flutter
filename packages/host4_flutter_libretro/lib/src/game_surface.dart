@@ -57,7 +57,7 @@ class _Host4GameSurfaceState extends State<Host4GameSurface> {
         gestureRecognizers: const {},
       ),
       onCreatePlatformView: (params) {
-        final controller = PlatformViewsService.initExpensiveAndroidView(
+        final controller = PlatformViewsService.initSurfaceAndroidView(
           id: params.id,
           viewType: params.viewType,
           layoutDirection: direction,
