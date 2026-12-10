@@ -128,6 +128,8 @@ final class RetroArchSession {
     private static native void requestExit();
     static native void button(int playerOneBased, String button, boolean down);
     static native void axis(int playerOneBased, int stick, int x, int y);
+    static native void pointer(float x, float y, int width, int height, boolean down);
+    static native void updateSurfaceSize(int width, int height);
     static native void setRate(double rate);
     static native void reset();
     static native byte[] saveState();

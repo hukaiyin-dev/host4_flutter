@@ -2,12 +2,16 @@ LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)
 LOCAL_MODULE := host4_retroarch
-LOCAL_SRC_FILES := host4_retroarch.c $(RA_SOURCE_DIR)/griffin/griffin_cpp.cpp
+LOCAL_SRC_FILES := host4_retroarch.c $(RA_SOURCE_DIR)/griffin/griffin_cpp.cpp \
+    $(RA_SOURCE_DIR)/griffin/griffin_rslc.c \
+    $(RA_SOURCE_DIR)/gfx/drivers/vulkan.c
 LOCAL_CFLAGS := -pthread -DRARCH_MOBILE -DHAVE_GRIFFIN -DANDROID -DANDROID_AARCH64 \
     -D__LIBRETRO__ -DRARCH_INTERNAL -DHAVE_DYNAMIC -DHAVE_DYLIB \
     -DHAVE_OPENGL -DHAVE_OPENGLES -DHAVE_OPENGLES2 -DHAVE_EGL -DHAVE_GLSL \
+    -DHAVE_VULKAN -DHAVE_VULKAN_GRIFFIN_SEPARATE -DHAVE_SLANG -DHAVE_RSLC \
+    -DHAVE_MENU -DHAVE_GFX_WIDGETS \
     -DHAVE_VIDEO_WINDOWS -DHAVE_SL -DHAVE_THREADS -DHAVE_CONFIGFILE -DHAVE_LROUND -DINLINE=inline
-LOCAL_C_INCLUDES := $(RA_SOURCE_DIR) $(RA_SOURCE_DIR)/libretro-common/include $(RA_SOURCE_DIR)/frontend
+LOCAL_C_INCLUDES := $(RA_SOURCE_DIR) $(RA_SOURCE_DIR)/gfx/include $(RA_SOURCE_DIR)/libretro-common/include $(RA_SOURCE_DIR)/frontend
 LOCAL_CONLYFLAGS := -std=gnu99
 LOCAL_CPPFLAGS := -std=gnu++11 -fexceptions -fno-rtti
 LOCAL_LDLIBS := -landroid -lEGL -lGLESv2 -llog -ldl -lOpenSLES -lz

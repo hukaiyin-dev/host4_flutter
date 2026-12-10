@@ -6,9 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 class Host4GameSurface extends StatefulWidget {
-  const Host4GameSurface({super.key, required this.onCreated});
+  const Host4GameSurface({
+    super.key,
+    required this.onCreated,
+    this.acceptsTouch = false,
+  });
 
   final Future<void> Function(int? viewId) onCreated;
+  final bool acceptsTouch;
 
   @override
   State<Host4GameSurface> createState() => _Host4GameSurfaceState();
@@ -43,7 +48,9 @@ class _Host4GameSurfaceState extends State<Host4GameSurface> {
       viewType: _viewType,
       surfaceFactory: (_, controller) => AndroidViewSurface(
         controller: controller as AndroidViewController,
-        hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+        hitTestBehavior: widget.acceptsTouch
+            ? PlatformViewHitTestBehavior.opaque
+            : PlatformViewHitTestBehavior.transparent,
         gestureRecognizers: const {},
       ),
       onCreatePlatformView: (params) {

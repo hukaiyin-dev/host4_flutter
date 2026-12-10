@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 import android.view.Surface;
+import android.view.MotionEvent;
 import android.view.TextureView;
 import android.view.View;
 
@@ -42,6 +43,8 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
     private Surface surface;
     private boolean running;
     private boolean paused;
+    private volatile boolean touchInputEnabled;
+    private int activeTouchPointerId = -1;
     private double rate = 1.0;
     private String corePath;
     private String romPath;
@@ -62,6 +65,44 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
 
     @Override public View getView() { return this; }
 
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        if (!touchInputEnabled) return super.onTouchEvent(event);
+        final int action = event.getActionMasked();
+        switch (action) {
+            case MotionEvent.ACTION_DOWN:
+                activeTouchPointerId = event.getPointerId(0);
+                RetroArchSession.pointer(
+                        event.getX(0), event.getY(0),
+                        getWidth(), getHeight(), true);
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (activeTouchPointerId >= 0) {
+                    int index = event.findPointerIndex(activeTouchPointerId);
+                    if (index >= 0) {
+                        RetroArchSession.pointer(
+                                event.getX(index), event.getY(index),
+                                getWidth(), getHeight(), true);
+                    }
+                }
+                return true;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                RetroArchSession.pointer(0, 0, getWidth(), getHeight(), false);
+                activeTouchPointerId = -1;
+                return true;
+            case MotionEvent.ACTION_POINTER_UP:
+                if (event.getPointerId(event.getActionIndex()) == activeTouchPointerId) {
+                    RetroArchSession.pointer(0, 0, getWidth(), getHeight(), false);
+                    activeTouchPointerId = -1;
+                }
+                return true;
+            default:
+                return true;
+        }
+    }
+
     @Override public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
         windowVisible = getWindowVisibility() == VISIBLE;
         availableTexture = texture;
@@ -73,7 +114,16 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
         });
     }
 
-    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int width, int height) {}
+    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int width, int height) {
+        GAME.execute(() -> {
+            if (disposed || availableTexture != texture || session == null) return;
+            try {
+                session.execute(() -> RetroArchSession.updateSurfaceSize(width, height));
+            } catch (RuntimeException | LinkageError error) {
+                fail(error);
+            }
+        });
+    }
     @Override public void onSurfaceTextureUpdated(SurfaceTexture texture) {}
 
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture texture) {
@@ -193,6 +243,8 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
         }
         suspendedState = null;
         sram = null;
+        touchInputEnabled = false;
+        activeTouchPointerId = -1;
     }
 
     private void fail(Throwable error) {
@@ -225,7 +277,9 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
             result.error("session_in_use", "Game session already active", null);
             return;
         }
-        corePath = BundledCore.resolve(getContext(), argument(call, "core")).getAbsolutePath();
+        String core = argument(call, "core");
+        String coreId = core.toLowerCase(java.util.Locale.ROOT);
+        corePath = BundledCore.resolve(getContext(), core).getAbsolutePath();
         romPath = argument(call, "romPath");
         if (!new File(romPath).isFile()) throw new IOException("ROM is unavailable: " + romPath);
         systemPath = directory(call, "systemPath");
@@ -233,6 +287,9 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
         String encoded = call.argument("sram");
         sram = encoded == null || encoded.isEmpty() ? null : Base64.decode(encoded, Base64.DEFAULT);
         if (disposed) throw new IllegalStateException("Game surface disposed");
+        touchInputEnabled = coreId.contains("desmume")
+                || coreId.contains("azahar")
+                || coreId.contains("citra");
         owner = this;
         paused = false;
         rate = 1.0;

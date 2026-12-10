@@ -83,6 +83,13 @@ void main() {
     await tester.pump();
   }
 
+  test('touch-capable cores are recognized', () {
+    expect(host4CoreUsesTouchInput('desmume_libretro_android'), isTrue);
+    expect(host4CoreUsesTouchInput('azahar_libretro_android'), isTrue);
+    expect(host4CoreUsesTouchInput('citra_libretro_android'), isTrue);
+    expect(host4CoreUsesTouchInput('snes9x_libretro_android'), isFalse);
+  });
+
   testWidgets(
     'waits for the first frame and sends controls to the created view',
     (tester) async {

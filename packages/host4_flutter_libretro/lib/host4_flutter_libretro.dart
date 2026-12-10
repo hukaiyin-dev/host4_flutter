@@ -7,6 +7,13 @@ import 'src/game_surface.dart';
 
 export 'src/game_surface.dart';
 
+bool host4CoreUsesTouchInput(String core) {
+  final normalized = core.toLowerCase();
+  return normalized.contains('desmume') ||
+      normalized.contains('azahar') ||
+      normalized.contains('citra');
+}
+
 class Host4LibretroController {
   Host4LibretroController() : this._(null);
 
@@ -288,7 +295,10 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
   }
 
   @override
-  Widget build(BuildContext context) => Host4GameSurface(onCreated: _launch);
+  Widget build(BuildContext context) => Host4GameSurface(
+    acceptsTouch: host4CoreUsesTouchInput(widget.core),
+    onCreated: _launch,
+  );
 
   @override
   void dispose() {

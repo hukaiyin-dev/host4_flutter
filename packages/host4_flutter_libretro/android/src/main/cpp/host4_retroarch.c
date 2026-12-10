@@ -11,11 +11,110 @@ static const char *const host4_buttons[] = {
    "a", "x", "l", "r", "l2", "r2", "l3", "r3"
 };
 
+static volatile int32_t host4_pointer_x;
+static volatile int32_t host4_pointer_y;
+static volatile int32_t host4_pointer_width;
+static volatile int32_t host4_pointer_height;
+static volatile bool host4_pointer_down;
+static struct {
+   int16_t x;
+   int16_t y;
+   bool pressed;
+} host4_pointer_frame;
+
+static void *host4_input_init(const char *joypad_driver)
+{
+   return (void*)-1;
+}
+
+static void host4_input_poll(void *data)
+{
+   int32_t x;
+   int32_t y;
+   int32_t width;
+   int32_t height;
+   bool down = __atomic_load_n(&host4_pointer_down, __ATOMIC_ACQUIRE);
+
+   host4_pointer_frame.pressed = down;
+   if (!down)
+      return;
+
+   x      = __atomic_load_n(&host4_pointer_x, __ATOMIC_RELAXED);
+   y      = __atomic_load_n(&host4_pointer_y, __ATOMIC_RELAXED);
+   width  = __atomic_load_n(&host4_pointer_width, __ATOMIC_RELAXED);
+   height = __atomic_load_n(&host4_pointer_height, __ATOMIC_RELAXED);
+
+   if (width <= 0 || height <= 0)
+   {
+      host4_pointer_frame.pressed = false;
+      return;
+   }
+
+   {
+      struct video_viewport viewport = {0};
+      uint32_t position = 0;
+      uint32_t screen_position = 0;
+
+      /* Viewport state is owned by ra-main. Keep this conversion here rather
+       * than touching the video driver from Android's UI thread. */
+      if (video_driver_get_viewport_info(&viewport)
+            && video_driver_translate_coord_viewport(
+               &viewport, x, y, &position, &screen_position, false))
+      {
+         host4_pointer_frame.x = (int16_t)VIDEO_POS_X(position);
+         host4_pointer_frame.y = (int16_t)VIDEO_POS_Y(position);
+      }
+      else
+      {
+         x = MAX(0, MIN(width - 1, x));
+         y = MAX(0, MIN(height - 1, y));
+         host4_pointer_frame.x = (int16_t)(x * 65534
+               / MAX(1, width - 1) - 32767);
+         host4_pointer_frame.y = (int16_t)(y * 65534
+               / MAX(1, height - 1) - 32767);
+      }
+   }
+}
+static void host4_input_free(void *data) {}
+
+static int16_t host4_input_state(
+      void *data,
+      const input_device_driver_t *joypad,
+      rarch_joypad_info_t *joypad_info,
+      const retro_keybind_set *retro_keybinds,
+      unsigned port, unsigned device, unsigned index, unsigned id)
+{
+   if (device != RETRO_DEVICE_POINTER && device != RARCH_DEVICE_POINTER_SCREEN)
+      return 0;
+   switch (id)
+   {
+      case RETRO_DEVICE_ID_POINTER_X:
+         return host4_pointer_frame.x;
+      case RETRO_DEVICE_ID_POINTER_Y:
+         return host4_pointer_frame.y;
+      case RETRO_DEVICE_ID_POINTER_PRESSED:
+         return host4_pointer_frame.pressed ? 1 : 0;
+      case RETRO_DEVICE_ID_POINTER_COUNT:
+         return host4_pointer_frame.pressed ? 1 : 0;
+      default:
+         return 0;
+   }
+}
+
+static input_driver_t host4_input = {
+   .init         = host4_input_init,
+   .poll         = host4_input_poll,
+   .input_state  = host4_input_state,
+   .free         = host4_input_free,
+   .ident        = "host4"
+};
+
 static struct {
    struct android_app app;
    ANativeActivity context;
    ANativeWindow *window;
    char config_path[PATH_MAX_LENGTH];
+   char core_options_path[PATH_MAX_LENGTH];
    bool initialized_lifecycle;
    JNIEnv *env;
    jobject session;
@@ -68,7 +167,7 @@ static bool host4_path(JNIEnv *env, jstring value, char *path, size_t capacity)
    return path[0] == '/' && !memchr(path, '\0', bytes);
 }
 
-static bool host4_config(const char *system, const char *save)
+static bool host4_config(const char *core, const char *system, const char *save)
 {
    int n = snprintf(host4.config_path, sizeof(host4.config_path),
          "%s/.host4-retroarch-XXXXXX", save);
@@ -84,15 +183,53 @@ static bool host4_config(const char *system, const char *save)
       return false;
    }
    close(fd);
+   bool is_azahar = core && (strstr(core, "azahar") != NULL
+         || strstr(core, "citra") != NULL);
+   bool is_desmume = core && strstr(core, "desmume") != NULL;
+   if (is_azahar || is_desmume)
+   {
+      n = snprintf(host4.core_options_path, sizeof(host4.core_options_path),
+            "%s/.host4-core-options-XXXXXX", save);
+      if (n < 0 || (size_t)n >= sizeof(host4.core_options_path))
+      {
+         host4.core_options_path[0] = '\0';
+         return false;
+      }
+      fd = mkstemp(host4.core_options_path);
+      if (fd < 0)
+      {
+         host4.core_options_path[0] = '\0';
+         return false;
+      }
+      FILE *options = fdopen(fd, "w");
+      if (!options)
+      {
+         close(fd);
+         return false;
+      }
+      bool options_ok = is_azahar
+         ? fprintf(options,
+            "citra_enable_touch_touchscreen = \"enabled\"\n"
+            "citra_enable_mouse_touchscreen = \"disabled\"\n"
+            "citra_enable_touch_pointer_timeout = \"disabled\"\n") >= 0
+         : fprintf(options,
+            "desmume_pointer_mouse = \"enabled\"\n"
+            "desmume_pointer_type = \"touch\"\n") >= 0;
+      if (fclose(options) != 0)
+         options_ok = false;
+      if (!options_ok)
+         return false;
+   }
    config_file_set_io_default(config_file_io_filestream());
    config_file_t *cfg = config_file_new_alloc();
    if (!cfg)
       return false;
-   config_set_string(cfg, "video_driver", "gl");
-   config_set_string(cfg, "video_context_driver", "egl_android");
+   bool use_vulkan = core && strstr(core, "azahar") != NULL;
+   config_set_string(cfg, "video_driver", use_vulkan ? "vulkan" : "gl");
+   config_set_string(cfg, "video_context_driver", use_vulkan ? "vk_android" : "egl_android");
    config_set_string(cfg, "video_threaded", "false");
    config_set_string(cfg, "audio_driver", "opensl");
-   config_set_string(cfg, "input_driver", "null");
+   config_set_string(cfg, "input_driver", "host4");
    config_set_string(cfg, "input_joypad_driver", "android");
    config_set_string(cfg, "input_sensors_enable", "false");
    config_set_string(cfg, "pause_nonactive", "false");
@@ -104,6 +241,10 @@ static bool host4_config(const char *system, const char *save)
    config_set_string(cfg, "savestate_auto_load", "false");
    config_set_string(cfg, "autosave_interval", "0");
    config_set_string(cfg, "video_font_enable", "false");
+   if (*host4.core_options_path)
+      config_set_string(cfg, "core_options_path", host4.core_options_path);
+   config_set_string(cfg, "global_core_options", "true");
+   config_set_string(cfg, "game_specific_options", "false");
    config_set_string(cfg, "system_directory", system);
    config_set_string(cfg, "savefile_directory", save);
    config_set_string(cfg, "savestate_directory", save);
@@ -150,7 +291,15 @@ static void host4_stop(JNIEnv *env)
       (*env)->DeleteGlobalRef(env, host4.context.clazz);
    if (*host4.config_path)
       unlink(host4.config_path);
+   if (*host4.core_options_path)
+      unlink(host4.core_options_path);
    memset(&host4, 0, sizeof(host4));
+   __atomic_store_n(&host4_pointer_down, false, __ATOMIC_RELEASE);
+   __atomic_store_n(&host4_pointer_x, 0, __ATOMIC_RELAXED);
+   __atomic_store_n(&host4_pointer_y, 0, __ATOMIC_RELAXED);
+   __atomic_store_n(&host4_pointer_width, 0, __ATOMIC_RELAXED);
+   __atomic_store_n(&host4_pointer_height, 0, __ATOMIC_RELAXED);
+   memset(&host4_pointer_frame, 0, sizeof(host4_pointer_frame));
    for (unsigned p = 0; p < HOST4_PLAYERS; ++p)
       memset(android_input_pad_view(p), 0, sizeof(input_pad_view_t));
 }
@@ -175,7 +324,8 @@ static bool host4_restore(JNIEnv *env)
    runloop_state_t *loop = runloop_state_get_ptr();
    if (loop->current_core_type != CORE_TYPE_PLAIN
          || !(loop->current_core.flags & RETRO_CORE_FLAG_GAME_LOADED)
-         || !string_is_equal(video_driver_get_ident(), "gl")
+         || (!string_is_equal(video_driver_get_ident(), "gl")
+            && !string_is_equal(video_driver_get_ident(), "vulkan"))
          || !string_is_equal(audio_driver_get_ident(), "opensl")
          || !audio_state_get_ptr()->context_audio_data)
       return false;
@@ -208,8 +358,12 @@ static void host4_process_events(void)
       host4.running = true;
       host4.first_frame_count = video_driver_get_frame_count();
    }
+   bool frame_ready = video_driver_cached_frame_info(NULL, NULL, NULL);
+   if (string_is_equal(video_driver_get_ident(), "vulkan")
+         && video_driver_get_frame_count() != host4.first_frame_count)
+      frame_ready = true;
    if (!host4.presented && video_driver_get_frame_count() != host4.first_frame_count
-         && video_driver_cached_frame_info(NULL, NULL, NULL))
+         && frame_ready)
    {
       host4.presented = true;
       (*env)->CallVoidMethod(env, host4.session, host4.ready);
@@ -254,6 +408,16 @@ JNIEXPORT jboolean JNICALL HOST4_JNI(run)(JNIEnv *env, jobject session,
       goto fail;
    host4.initialized_lifecycle = true;
    android_lifecycle_window_set(&host4.app.lc, host4.window);
+   {
+      int width = ANativeWindow_getWidth(host4.window);
+      int height = ANativeWindow_getHeight(host4.window);
+      if (width > 0 && height > 0)
+      {
+         retro_atomic_store_release_int(&host4.app.content_rect.dims,
+               (int)VIDEO_SCALE_PACK((unsigned)width, (unsigned)height));
+         retro_atomic_store_release_int(&host4.app.content_rect.changed, 1);
+      }
+   }
    host4.context.clazz = (*env)->NewGlobalRef(env, context);
    if (!host4.context.clazz || (*env)->GetJavaVM(env, &host4.context.vm) != JNI_OK)
       goto fail;
@@ -264,13 +428,13 @@ JNIEXPORT jboolean JNICALL HOST4_JNI(run)(JNIEnv *env, jobject session,
    g_android = &host4.app;
    android_env_derive_application_info(env, context);
    android_env_derive_audio(env, context);
-   if (!host4_config(system, save))
+   if (!host4_config(core, system, save))
       goto fail;
 
    frontend_ctx_drivers[0] = &host4_platform;
    ui_companion_drivers[0] = &host4_ui;
-   /* Flutter handles input; the EGL-selected driver must not poll Java's Looper. */
-   input_android = input_null;
+   /* Flutter supplies joypad and touch events; avoid polling Java's Looper. */
+   input_android = host4_input;
    char *args[] = {"retroarch", "-v", "-c", host4.config_path, "-L", core,
          "--sram-mode=noload-nosave", rom, NULL};
    /* Launcher can start another rarch_main in the same process. */
@@ -326,6 +490,28 @@ JNIEXPORT void JNICALL HOST4_JNI(axis)(JNIEnv *env, jclass type,
    input_pad_view_t *pad = android_input_pad_view(player - 1);
    pad->axes[stick * 2] = (int16_t)MAX(INT16_MIN, MIN(INT16_MAX, x));
    pad->axes[stick * 2 + 1] = (int16_t)MAX(INT16_MIN, MIN(INT16_MAX, y));
+}
+
+JNIEXPORT void JNICALL HOST4_JNI(pointer)(JNIEnv *env, jclass type,
+      jfloat x, jfloat y, jint width, jint height, jboolean down)
+{
+   if (width <= 0 || height <= 0)
+      return;
+   __atomic_store_n(&host4_pointer_x, (int32_t)lroundf(x), __ATOMIC_RELAXED);
+   __atomic_store_n(&host4_pointer_y, (int32_t)lroundf(y), __ATOMIC_RELAXED);
+   __atomic_store_n(&host4_pointer_width, width, __ATOMIC_RELAXED);
+   __atomic_store_n(&host4_pointer_height, height, __ATOMIC_RELAXED);
+   __atomic_store_n(&host4_pointer_down, down != 0, __ATOMIC_RELEASE);
+}
+
+JNIEXPORT void JNICALL HOST4_JNI(updateSurfaceSize)(JNIEnv *env, jclass type,
+      jint width, jint height)
+{
+   if (!host4.running || width <= 0 || height <= 0)
+      return;
+   retro_atomic_store_release_int(&host4.app.content_rect.dims,
+         (int)VIDEO_SCALE_PACK((unsigned)width, (unsigned)height));
+   retro_atomic_store_release_int(&host4.app.content_rect.changed, 1);
 }
 
 JNIEXPORT void JNICALL HOST4_JNI(setRate)(JNIEnv *env, jclass type, jdouble rate)
