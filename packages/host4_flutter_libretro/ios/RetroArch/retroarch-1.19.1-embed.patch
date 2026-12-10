@@ -1,8 +1,9 @@
 --- a/ui/drivers/ui_cocoatouch.m
 +++ b/ui/drivers/ui_cocoatouch.m
-@@ -31,9 +31,12 @@
+@@ -31,9 +31,13 @@
  #include "../../audio/audio_driver.h"
  #include "../../configuration.h"
++#include "../../content.h"
  #include "../../frontend/frontend.h"
 +#include "../../gfx/video_driver.h"
  #include "../../input/drivers/cocoa_input.h"
@@ -13,7 +14,7 @@
  #include "../../tasks/task_content.h"
  #include "../../verbosity.h"
  
-@@ -49,6 +51,7 @@
+@@ -49,6 +52,7 @@
  
  #ifdef HAVE_MFI
  #import <GameController/GCMouse.h>
@@ -21,7 +22,7 @@
  #endif
  
  #ifdef HAVE_SDL2
-@@ -63,6 +66,8 @@
+@@ -63,6 +67,8 @@
  static id apple_platform;
  #endif
  static CFRunLoopObserverRef iterate_observer;
@@ -30,7 +31,7 @@
  
  static void ui_companion_cocoatouch_event_command(
        void *data, enum event_command cmd) { }
-@@ -158,6 +163,11 @@
+@@ -158,6 +164,11 @@
  
     if (ret == -1)
     {
@@ -42,7 +43,7 @@
        ui_companion_cocoatouch_event_command(
              NULL, CMD_EVENT_MENU_SAVE_CURRENT_CONFIG);
        main_exit(NULL);
-@@ -592,7 +602,7 @@
+@@ -592,7 +603,7 @@
     return NO;
  #endif
  }
@@ -51,7 +52,7 @@
  
  -(NSString*)documentsDirectory
  {
-@@ -727,6 +737,7 @@
+@@ -727,6 +738,7 @@
  {
     rarch_stop_draw_observer();
     retroarch_main_quit();
@@ -59,23 +60,28 @@
  }
  
  - (void)applicationWillResignActive:(UIApplication *)application
-@@ -909,6 +921,113 @@
+@@ -909,6 +922,126 @@
  
  @end
  
-+UIView *ra_embed_start(const char *core, const char *rom, const char *config, NSData *sram)
++UIView *ra_embed_start(const char *core, const char *rom, const char *config, NSData *sram, UIView *container)
 +{
-+   if (embedded_instance || !core || !rom || !config)
++   if (embedded_instance || !core || !rom || !config || !container)
 +      return nil;
 +   embedded_instance = [RetroArch_iOS new];
 +   apple_platform = embedded_instance;
 +   UIView *view = [CocoaView get].view;
++   [CocoaView get].helperBarView.hidden = YES;
++   view.frame = container.bounds;
++   view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
++   [container addSubview:view];
 +   char program[] = "retroarch";
 +   char append[] = "--config";
 +   char option[] = "-L";
 +   char *arguments[] = {program, append, (char *)config, option, (char *)core, (char *)rom, NULL};
 +   if (rarch_main(6, arguments, NULL) != 0)
 +   {
++      [view removeFromSuperview];
 +      runloop_system_info_free();
 +      embedded_instance = nil;
 +      apple_platform = nil;
@@ -97,6 +103,7 @@
 +      return;
 +   rarch_stop_draw_observer();
 +   retroarch_main_quit();
++   [[CocoaView get].view removeFromSuperview];
 +   runloop_system_info_free();
 +   ra_embed_clear_buttons();
 +   embedded_instance = nil;
@@ -118,7 +125,7 @@
 +void ra_embed_reset(void)
 +{
 +   if (embedded_instance)
-+      core_reset();
++      command_event(CMD_EVENT_RESET, NULL);
 +}
 +
 +void ra_embed_set_rate(double rate)
@@ -144,20 +151,27 @@
 +{
 +   if (!embedded_instance)
 +      return nil;
-+   size_t size = core_serialize_size();
-+   if (!size)
++   NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
++   if (!content_save_state(path.fileSystemRepresentation, true))
 +      return nil;
-+   NSMutableData *state = [NSMutableData dataWithLength:size];
-+   retro_ctx_serialize_info_t info = { .data = state.mutableBytes, .size = size };
-+   return core_serialize(&info) ? state : nil;
++   content_wait_for_save_state_task();
++   NSData *state = [NSData dataWithContentsOfFile:path];
++   [NSFileManager.defaultManager removeItemAtPath:path error:nil];
++   return state;
 +}
 +
 +BOOL ra_embed_load_state(NSData *state)
 +{
 +   if (!embedded_instance || !state.length)
 +      return NO;
-+   retro_ctx_serialize_info_t info = { .data_const = state.bytes, .size = state.length };
-+   return core_unserialize(&info);
++   NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
++   if (![state writeToFile:path atomically:YES])
++      return NO;
++   BOOL queued = content_load_state(path.fileSystemRepresentation, false, false);
++   if (queued)
++      content_wait_for_load_state_task();
++   [NSFileManager.defaultManager removeItemAtPath:path error:nil];
++   return queued;
 +}
 +
 +NSData *ra_embed_save_sram(void)
@@ -250,13 +264,16 @@
         if (val > 0)
            return val;
      }
-@@ -706,7 +734,7 @@
-          if (     (uint16_t)joykey != NO_BTN 
-                && !GET_HAT_DIR(i)
-                && (i < 32)
+@@ -706,7 +734,6 @@
+-         if (     (uint16_t)joykey != NO_BTN 
+-               && !GET_HAT_DIR(i)
+-               && (i < 32)
 -               && ((mfi_buttons[port_idx] & (1 << i)) != 0)
-+               && (((mfi_buttons[port_idx] | embedded_buttons[port_idx]) & (1 << i)) != 0)
-             )
+-            )
++         if (i < 32 &&
++             ((embedded_buttons[port_idx] & (1 << i)) != 0 ||
++              ((uint16_t)joykey != NO_BTN && !GET_HAT_DIR(i) &&
++               (mfi_buttons[port_idx] & (1 << i)) != 0)))
              ret |= ( 1 << i);
           else if (joyaxis != AXIS_NONE &&
 --- a/pkg/apple/RetroArch_iOS13.xcodeproj/project.pbxproj

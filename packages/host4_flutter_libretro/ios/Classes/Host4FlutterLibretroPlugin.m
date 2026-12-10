@@ -28,7 +28,7 @@ typedef bool (*CoreSerialize)(void *, size_t);
 typedef bool (*CoreUnserialize)(const void *, size_t);
 typedef void *(*CoreGetMemoryData)(unsigned);
 typedef size_t (*CoreGetMemorySize)(unsigned);
-typedef UIView *(*RAEmbedStart)(const char *, const char *, const char *, NSData *);
+typedef UIView *(*RAEmbedStart)(const char *, const char *, const char *, NSData *, UIView *);
 typedef void (*RAEmbedStop)(void);
 typedef void (*RAEmbedButton)(unsigned, unsigned, bool);
 typedef void (*RAEmbedAxis)(unsigned, unsigned, int16_t, int16_t);
@@ -39,20 +39,15 @@ typedef NSData *(*RAEmbedSave)(void);
 typedef BOOL (*RAEmbedLoad)(NSData *);
 
 @interface Host4RetroArchPlatformView : NSObject <FlutterPlatformView>
-- (instancetype)initWithFrame:(CGRect)frame gameView:(UIView *)gameView;
+- (instancetype)initWithFrame:(CGRect)frame;
 @end
 
 @implementation Host4RetroArchPlatformView {
   UIView *_container;
 }
-- (instancetype)initWithFrame:(CGRect)frame gameView:(UIView *)gameView {
+- (instancetype)initWithFrame:(CGRect)frame {
   if ((self = [super init])) {
     _container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, frame.size.width, frame.size.height)];
-    if (gameView) {
-      gameView.frame = _container.bounds;
-      gameView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-      [_container addSubview:gameView];
-    }
   }
   return self;
 }
@@ -100,6 +95,7 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSData *> *coreOptions;
 @property(nonatomic, assign) void *raLibrary;
 @property(nonatomic, strong) UIView *raGameView;
+@property(nonatomic, strong) UIView *raGameContainer;
 @property(nonatomic, strong) NSString *raConfigPath;
 @property(nonatomic, assign) CoreDeinit coreDeinit;
 @property(nonatomic, assign) CoreRun coreRun;
@@ -138,7 +134,9 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
 - (NSObject<FlutterPlatformView> *)createWithFrame:(CGRect)frame
                                     viewIdentifier:(int64_t)viewId
                                          arguments:(id)arguments {
-  return [[Host4RetroArchPlatformView alloc] initWithFrame:frame gameView:self.raGameView];
+  Host4RetroArchPlatformView *platformView = [[Host4RetroArchPlatformView alloc] initWithFrame:frame];
+  self.raGameContainer = platformView.view;
+  return platformView;
 }
 
 - (CVPixelBufferRef)copyPixelBuffer {
@@ -152,6 +150,14 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
   NSDictionary *arguments = [call.arguments isKindOfClass:NSDictionary.class]
       ? call.arguments : @{};
   NSString *method = call.method;
+  if ([method isEqualToString:@"viewReady"]) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      BOOL ready = self.raGameContainer.window != nil &&
+          !CGRectIsEmpty(self.raGameContainer.bounds);
+      result(ready ? @YES : @NO);
+    });
+    return;
+  }
   BOOL raLaunch = [method isEqualToString:@"launch"] &&
       [arguments[@"useRetroArchRuntime"] boolValue];
   if (raLaunch || (self.raGameView && ![method isEqualToString:@"launch"])) {
@@ -208,12 +214,29 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
     if (![files createDirectoryAtPath:system withIntermediateDirectories:YES attributes:nil error:error] ||
         ![files createDirectoryAtPath:save withIntermediateDirectories:YES attributes:nil error:error])
       return nil;
+    if ([arguments[@"core"] isEqualToString:@"mame2003_plus_libretro_ios"]) {
+      NSString *documents = [files URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject.path;
+      NSString *optionsDir = [documents stringByAppendingPathComponent:@"RetroArch/config/MAME 2003-Plus"];
+      if (![files createDirectoryAtPath:optionsDir withIntermediateDirectories:YES attributes:nil error:error])
+        return nil;
+      NSString *optionsPath = [optionsDir stringByAppendingPathComponent:@"MAME 2003-Plus.opt"];
+      NSString *options = [NSString stringWithContentsOfFile:optionsPath encoding:NSUTF8StringEncoding error:nil] ?: @"";
+      NSString *disabled = @"mame2003-plus_skip_disclaimer = \"disabled\"";
+      NSString *enabled = @"mame2003-plus_skip_disclaimer = \"enabled\"";
+      NSString *updated = [options containsString:disabled]
+          ? [options stringByReplacingOccurrencesOfString:disabled withString:enabled]
+          : [options containsString:enabled] ? options
+              : [options stringByAppendingFormat:@"%@%@\n", options.length && ![options hasSuffix:@"\n"] ? @"\n" : @"", enabled];
+      if (![updated isEqualToString:options] &&
+          ![updated writeToFile:optionsPath atomically:YES encoding:NSUTF8StringEncoding error:error])
+        return nil;
+    }
     NSString *(^escape)(NSString *) = ^NSString *(NSString *path) {
       return [[path stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
           stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
     };
     NSString *config = [NSString stringWithFormat:
-        @"system_directory = \"%@\"\nsavefile_directory = \"%@\"\nsavestate_directory = \"%@\"\nvideo_driver = \"gl\"\n",
+        @"system_directory = \"%@\"\nsavefile_directory = \"%@\"\nsavestate_directory = \"%@\"\nvideo_driver = \"gl\"\nvideo_font_enable = \"false\"\nmenu_enable_widgets = \"false\"\ncore_info_savestate_bypass = \"true\"\n",
         escape(system), escape(save), escape(save)];
     self.raConfigPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
         [NSString stringWithFormat:@"pantas-retroarch-%@.cfg", NSUUID.UUID.UUIDString]];
@@ -226,7 +249,8 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
         ? [[NSData alloc] initWithBase64EncodedString:value options:0] : nil;
     RAEmbedStart start = (RAEmbedStart)dlsym(self.raLibrary, "ra_embed_start");
     self.raGameView = start ? start(core.fileSystemRepresentation, rom.fileSystemRepresentation,
-                                   self.raConfigPath.fileSystemRepresentation, sram) : nil;
+                                   self.raConfigPath.fileSystemRepresentation, sram,
+                                   self.raGameContainer) : nil;
     if (!self.raGameView) {
       [files removeItemAtPath:self.raConfigPath error:nil];
       self.raConfigPath = nil;
@@ -241,6 +265,7 @@ static retro_proc_address_t Host4LibretroGLProcAddress(const char *name);
     RAEmbedStop stop = (RAEmbedStop)dlsym(self.raLibrary, "ra_embed_stop");
     if (stop) stop();
     self.raGameView = nil;
+    self.raGameContainer = nil;
     if (self.raConfigPath) [NSFileManager.defaultManager removeItemAtPath:self.raConfigPath error:nil];
     self.raConfigPath = nil;
     return @YES;

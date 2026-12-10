@@ -95,6 +95,7 @@ class Host4LibretroController {
   Future<void> loadState(String stateBase64) async =>
       _invoke<bool>('loadState', {'state': stateBase64});
   Future<String> saveSram() async => await _invoke<String>('saveSram') ?? '';
+  Future<bool> isViewReady() async => await _invoke<bool>('viewReady') ?? false;
   Future<void> recoverForeground({bool force = false}) async =>
       _invoke<bool>('resume');
   Future<void> logDiagnostics() async {}
@@ -139,13 +140,22 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
 
   void initState() {
     super.initState();
-    unawaited(_launch());
+    if (!widget.useRetroArchRuntime) unawaited(_launch());
   }
 
   Future<void> _launch() async {
     final controller = Host4LibretroController();
     _controller = controller;
     try {
+      if (widget.useRetroArchRuntime) {
+        var ready = false;
+        for (var attempt = 0; attempt < 120 && mounted; attempt++) {
+          ready = await controller.isViewReady();
+          if (ready) break;
+          await Future<void>.delayed(const Duration(milliseconds: 16));
+        }
+        if (!ready) throw StateError('RetroArch view is not attached');
+      }
       final launched = await controller.launch(
         core: widget.core,
         romPath: widget.romPath,
@@ -169,7 +179,15 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
     }
   }
 
-  Widget build(BuildContext context) => _textureId == null
+  Widget build(BuildContext context) => widget.useRetroArchRuntime
+      ? UiKitView(
+          viewType: 'host4_flutter_libretro/retroarch',
+          onPlatformViewCreated: (_) async {
+            await WidgetsBinding.instance.endOfFrame;
+            if (mounted) unawaited(_launch());
+          },
+        )
+      : _textureId == null
       ? const ColoredBox(color: Colors.black)
       : _textureId == -1
       ? const UiKitView(viewType: 'host4_flutter_libretro/retroarch')
