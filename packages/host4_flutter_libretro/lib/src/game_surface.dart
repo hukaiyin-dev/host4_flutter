@@ -21,7 +21,6 @@ class Host4GameSurface extends StatefulWidget {
 
 class _Host4GameSurfaceState extends State<Host4GameSurface> {
   static const _viewType = 'host4_flutter_libretro/game_surface';
-  bool _ready = false;
 
   bool get _usesPlatformView =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -29,19 +28,17 @@ class _Host4GameSurfaceState extends State<Host4GameSurface> {
   @override
   void initState() {
     super.initState();
-    if (!_usesPlatformView) unawaited(_createView());
-  }
-
-  Future<void> _createView() async {
-    await widget.onCreated(null);
-    if (mounted) setState(() => _ready = true);
   }
 
   @override
   Widget build(BuildContext context) {
     if (!_usesPlatformView) {
-      if (!_ready) return const ColoredBox(color: Color(0xff000000));
-      return const UiKitView(viewType: 'host4_flutter_libretro/retroarch');
+      return UiKitView(
+        viewType: 'host4_flutter_libretro/retroarch',
+        onPlatformViewCreated: (viewId) {
+          if (mounted) unawaited(widget.onCreated(viewId));
+        },
+      );
     }
     final direction = Directionality.of(context);
     return PlatformViewLink(

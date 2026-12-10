@@ -40,6 +40,7 @@ class Host4LibretroController {
   final MethodChannel _channel;
   Completer<void>? _firstFrameDeadline;
   bool _disposed = false;
+  bool _stopped = false;
   bool _analogFromDpad = false;
   final List<Set<String>> _heldDirections = List<Set<String>>.generate(
     4,
@@ -78,6 +79,9 @@ class Host4LibretroController {
       if (_disposed) throw StateError('The libretro controller was disposed');
       _sessionOwner = this;
     }
+    // A controller may be reused after an explicit exit.  The stopped flag
+    // belongs to the previous session, not to the controller object.
+    _stopped = false;
     final launch = _channel.invokeMethod<Object?>('launch', {
       'core': core,
       'romPath': romPath,
@@ -191,7 +195,8 @@ class Host4LibretroController {
   Future<void> restart() async => _invokeForSession<bool>('restart');
 
   Future<void> exit() async {
-    if (!_ownsSession) return;
+    if (!_ownsSession || _stopped) return;
+    _stopped = true;
     if (!_viewScoped) _sessionOwner = null;
     await _channel.invokeMethod<bool>('stop');
   }
@@ -219,7 +224,10 @@ class Host4LibretroController {
       if (deadline != null && !deadline.isCompleted) deadline.complete();
       _channel.setMethodCallHandler(null);
       // The platform view also stops its session when Flutter disposes it.
-      unawaited(_stopPlatformView());
+      if (!_stopped) {
+        _stopped = true;
+        unawaited(_stopPlatformView());
+      }
     } else {
       unawaited(exit());
     }
