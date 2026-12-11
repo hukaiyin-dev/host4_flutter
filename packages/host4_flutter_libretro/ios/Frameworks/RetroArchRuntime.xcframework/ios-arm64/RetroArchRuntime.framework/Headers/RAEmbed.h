@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-UIView *ra_embed_start(const char *core, const char *rom, const char *config, NSData *sram, UIView *container);
+UIView *ra_embed_start(const char *core, const char *rom, const char *config, NSData *sram);
 void ra_embed_stop(void);
 void ra_embed_set_button(unsigned port, unsigned id, bool down);
 void ra_embed_set_axis(unsigned port, unsigned stick, int16_t x, int16_t y);

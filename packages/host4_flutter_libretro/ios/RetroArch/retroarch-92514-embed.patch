@@ -1,0 +1,368 @@
+diff --git a/configuration.c b/configuration.c
+index 27618055..6af02868 100644
+--- a/configuration.c
++++ b/configuration.c
+@@ -6631,8 +6631,9 @@ void config_set_defaults(settings_t *target)
+                settings->paths.directory_menu_config,
+                FILE_PATH_MAIN_CONFIG,
+                sizeof(config_file_path));
+-         path_set(RARCH_PATH_CONFIG,
+-               config_file_path);
++         if (path_is_empty(RARCH_PATH_CONFIG))
++            path_set(RARCH_PATH_CONFIG,
++                  config_file_path);
+       }
+ #endif
+    }
+diff --git a/input/drivers_joypad/mfi_joypad.m b/input/drivers_joypad/mfi_joypad.m
+index b2a3f5a0..b5b5613c 100644
+--- a/input/drivers_joypad/mfi_joypad.m
++++ b/input/drivers_joypad/mfi_joypad.m
+@@ -90,11 +90,35 @@ static id mfi_device_haptics(void)
+  * the RetroPad's buttons and the home button past them, axes 0-3 the
+  * sticks' x and y, 4 and 5 the triggers */
+ static input_pad_view_t mfi_pads[MAX_USERS];
++static input_pad_view_t embedded_pads[MAX_USERS];
+ static __weak GCController *mfi_controllers[MAX_MFI_CONTROLLERS];
+ static MFIRumbleController *mfi_rumblers[MAX_MFI_CONTROLLERS];
+ #define MFI_WEAK_RUMBLE 0.7f
+ static bool mfi_inited;
+ 
++void ra_embed_set_button(unsigned port, unsigned id, bool down)
++{
++   if (port >= MAX_USERS || id >= 256)
++      return;
++   if (down)
++      BIT256_SET(embedded_pads[port].buttons, id);
++   else
++      BIT256_CLEAR(embedded_pads[port].buttons, id);
++}
++
++void ra_embed_clear_buttons(void)
++{
++   memset(embedded_pads, 0, sizeof(embedded_pads));
++}
++
++void ra_embed_set_axis(unsigned port, unsigned stick, int16_t x, int16_t y)
++{
++   if (port >= MAX_USERS || stick >= 2)
++      return;
++   embedded_pads[port].axes[stick * 2] = x;
++   embedded_pads[port].axes[stick * 2 + 1] = y;
++}
++
+ /* The physical input profile (macOS 11, iOS/tvOS 14) is reached by
+  * selector and its element names by symbol lookup, both resolved once
+  * in mfi_runtime_init(), so one binary builds against any SDK and runs
+@@ -1212,7 +1236,8 @@ static int32_t apple_gamecontroller_joypad_button(
+ {
+    if (port >= DEFAULT_MAX_PADS || port >= MAX_USERS)
+       return 0;
+-   return input_pad_view_button(&mfi_pads[port], joykey);
++   return input_pad_view_button(&mfi_pads[port], joykey) ||
++      input_pad_view_button(&embedded_pads[port], joykey);
+ }
+ 
+ static void apple_gamecontroller_joypad_get_buttons(unsigned port,
+@@ -1224,6 +1249,8 @@ static void apple_gamecontroller_joypad_get_buttons(unsigned port,
+       return;
+    }
+    *state = mfi_pads[port].buttons;
++   for (unsigned i = 0; i < ARRAY_SIZE(state->data); i++)
++      state->data[i] |= embedded_pads[port].buttons.data[i];
+ }
+ 
+ static int16_t apple_gamecontroller_joypad_axis(
+@@ -1231,7 +1258,8 @@ static int16_t apple_gamecontroller_joypad_axis(
+ {
+    if (port >= DEFAULT_MAX_PADS || port >= MAX_USERS)
+       return 0;
+-   return input_pad_view_axis(&mfi_pads[port], joyaxis);
++   int16_t embedded = input_pad_view_axis(&embedded_pads[port], joyaxis);
++   return embedded ? embedded : input_pad_view_axis(&mfi_pads[port], joyaxis);
+ }
+ 
+ /* Read in the poll alone: the same until the next */
+@@ -1240,7 +1268,14 @@ static int16_t apple_gamecontroller_joypad_axis(
+ {
+    if (port >= DEFAULT_MAX_PADS || port >= MAX_USERS)
+       return NULL;
+-   return &mfi_pads[port];
++   static input_pad_view_t merged[MAX_USERS];
++   merged[port] = mfi_pads[port];
++   for (unsigned i = 0; i < ARRAY_SIZE(merged[port].buttons.data); i++)
++      merged[port].buttons.data[i] |= embedded_pads[port].buttons.data[i];
++   for (unsigned i = 0; i < ARRAY_SIZE(merged[port].axes); i++)
++      if (embedded_pads[port].axes[i])
++         merged[port].axes[i] = embedded_pads[port].axes[i];
++   return &merged[port];
+ }
+ 
+ static int16_t apple_gamecontroller_joypad_state(
+diff --git a/pkg/apple/RetroArch_iOS13.xcodeproj/project.pbxproj b/pkg/apple/RetroArch_iOS13.xcodeproj/project.pbxproj
+index a358f133..bcab1e92 100644
+--- a/pkg/apple/RetroArch_iOS13.xcodeproj/project.pbxproj
++++ b/pkg/apple/RetroArch_iOS13.xcodeproj/project.pbxproj
+@@ -1236,12 +1236,10 @@
+ 				9204BE111D319EF300BD49DB /* Frameworks */,
+ 				9204BE271D319EF300BD49DB /* ShellScript */,
+ 				9204BE211D319EF300BD49DB /* Resources */,
+-				9292D6F528F549D500E47A75 /* Embed Foundation Extensions */,
+ 			);
+ 			buildRules = (
+ 			);
+ 			dependencies = (
+-				9292D6F028F549D200E47A75 /* PBXTargetDependency */,
+ 			);
+ 			name = RetroArchiOS;
+ 			packageProductDependencies = (
+@@ -1667,6 +1665,7 @@
+ 		9204BE291D319EF300BD49DB /* Debug */ = {
+ 			isa = XCBuildConfiguration;
+ 			buildSettings = {
++				MACH_O_TYPE = mh_dylib;
+ 				ASSETCATALOG_COMPILER_APPICON_NAME = Default;
+ 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+ 				CODE_SIGN_ENTITLEMENTS = "$(IOS_CODE_SIGN_ENTITLEMENTS)";
+@@ -1687,6 +1686,7 @@
+ 		9204BE2A1D319EF300BD49DB /* Release */ = {
+ 			isa = XCBuildConfiguration;
+ 			buildSettings = {
++				MACH_O_TYPE = mh_dylib;
+ 				ASSETCATALOG_COMPILER_APPICON_NAME = Default;
+ 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+ 				CODE_SIGN_ENTITLEMENTS = "$(IOS_CODE_SIGN_ENTITLEMENTS)";
+diff --git a/ui/drivers/cocoa/cocoa_common.m b/ui/drivers/cocoa/cocoa_common.m
+index a4b17edd..76cb4615 100644
+--- a/ui/drivers/cocoa/cocoa_common.m
++++ b/ui/drivers/cocoa/cocoa_common.m
+@@ -170,6 +170,9 @@ static void cocoa_view_picked_document(id self, SEL _cmd,
+ #endif
+ 
+ static CFRunLoopObserverRef iterate_observer;
++extern volatile bool ra_embed_stopping;
++extern bool ra_embed_is_active(void);
++extern void ra_embed_finish_from_loop(void);
+ 
+ static void rarch_draw_observer(CFRunLoopObserverRef observer,
+     CFRunLoopActivity activity, void *info)
+@@ -188,6 +191,11 @@ static void rarch_draw_observer(CFRunLoopObserverRef observer,
+ 
+    if (ret == -1 || ui_companion_driver_wimp_exiting())
+    {
++      if (ra_embed_is_active())
++      {
++         ra_embed_finish_from_loop();
++         return;
++      }
+       ui_companion_driver_wimp_quit();
+       ui_companion_driver_wimp_deinit();
+       main_exit(NULL);
+@@ -319,6 +327,8 @@ -(void)step:(CADisplayLink*)target API_AVAILABLE(macos(14.0), ios(3.1), tvos(3.1
+    }
+ #endif
+ #if TARGET_OS_IPHONE
++   if (__atomic_load_n(&ra_embed_stopping, __ATOMIC_ACQUIRE))
++      return;
+    if ([[UIApplication sharedApplication] applicationState] != UIApplicationStateActive)
+       return;
+ 
+diff --git a/ui/drivers/ui_cocoatouch.m b/ui/drivers/ui_cocoatouch.m
+index e867c6fb..f256b32f 100644
+--- a/ui/drivers/ui_cocoatouch.m
++++ b/ui/drivers/ui_cocoatouch.m
+@@ -40,6 +40,7 @@
+ 
+ #include "../ui_companion_driver.h"
+ #include "../../audio/audio_driver.h"
++#include "../../gfx/video_driver.h"
+ #ifdef HAVE_MICROPHONE
+ #include "../../audio/microphone_driver.h"
+ #include "cocoa/cocoa_audio_session.h"
+@@ -52,6 +53,8 @@
+ #include "../../input/input_driver.h"
+ #include "../../input/drivers_keyboard/keyboard_event_apple.h"
+ #include "../../retroarch.h"
++#include "../../runloop.h"
++#include "../../core.h"
+ #include "../../tasks/task_content.h"
+ #include "../../verbosity.h"
+ #include "../../core_info.h"
+@@ -101,6 +104,13 @@
+ #import <GameController/GCMouseInput.h>
+ #endif
+ 
++static RetroArch_iOS *embedded_instance;
++/* Set before main_exit() so a queued CADisplayLink callback cannot enter
++ * runloop_iterate() after RetroArch globals have been torn down. */
++volatile bool ra_embed_stopping;
++volatile bool ra_embed_active;
++extern void ra_embed_clear_buttons(void);
++
+ #ifdef HAVE_KSCRASH
+ #import <KSCrash.h>
+ #import <KSCrashConfiguration.h>
+@@ -888,7 +898,7 @@ - (bool)setDisableDisplaySleep:(bool)disable
+    return NO;
+ #endif
+ }
+-+ (RetroArch_iOS*)get { return (RetroArch_iOS*)[[UIApplication sharedApplication] delegate]; }
+++ (RetroArch_iOS*)get { return embedded_instance ?: (RetroArch_iOS*)[[UIApplication sharedApplication] delegate]; }
+ 
+ -(NSString*)documentsDirectory
+ {
+@@ -1345,6 +1355,7 @@ - (void)applicationWillTerminate:(UIApplication *)application
+ {
+    rarch_stop_draw_observer();
+    retroarch_main_quit();
++   ra_embed_clear_buttons();
+ }
+ 
+ - (void)applicationWillResignActive:(UIApplication *)application
+@@ -1783,6 +1794,146 @@ - (void)dealloc
+ 
+ @end
+ 
++UIView *ra_embed_start(const char *core, const char *rom, const char *config, NSData *sram)
++{
++   if (embedded_instance || !core || !rom || !config)
++      return nil;
++   embedded_instance = [RetroArch_iOS new];
++   ra_embed_stopping = false;
++   ra_embed_active = true;
++   apple_platform = embedded_instance;
++   UIView *view = [CocoaView get].view;
++   char program[] = "retroarch";
++   char append[] = "--config";
++   char option[] = "-L";
++   char *arguments[] = {program, append, (char *)config, option, (char *)core, (char *)rom, NULL};
++   /* Match Host4 Android's session boundary: a new rarch_main() must not
++    * inherit shutdown/pause flags from the previous session. */
++   runloop_state_t *runloop = runloop_state_get_ptr();
++   runloop->flags &= ~(RUNLOOP_FLAG_SHUTDOWN_INITIATED
++         | RUNLOOP_FLAG_CORE_SHUTDOWN_INITIATED
++         | RUNLOOP_FLAG_PAUSED);
++   if (rarch_main(6, arguments, NULL) != 0)
++   {
++      main_exit(NULL);
++      runloop_system_info_free();
++      ra_embed_active = false;
++      embedded_instance = nil;
++      apple_platform = nil;
++      return nil;
++   }
++   if (sram.length > 0)
++   {
++      retro_ctx_memory_info_t memory = { .id = RETRO_MEMORY_SAVE_RAM };
++      if (core_get_memory(&memory) && memory.data && memory.size == sram.length)
++         memcpy(memory.data, sram.bytes, memory.size);
++   }
++   rarch_start_draw_observer();
++   return view;
++}
++
++void ra_embed_stop(void)
++{
++   if (!embedded_instance)
++      return;
++   ra_embed_stopping = true;
++   rarch_stop_draw_observer();
++   retroarch_main_quit();
++   /* The embedded iOS entry point performs initialization and returns before
++    * RetroArch's normal runloop can reach main_exit().  Quit marks shutdown;
++    * main_exit is the complete driver/core/global teardown barrier. */
++   main_exit(NULL);
++   ra_embed_clear_buttons();
++   ra_embed_active = false;
++   embedded_instance = nil;
++   apple_platform = nil;
++}
++
++bool ra_embed_is_active(void)
++{
++   return embedded_instance != nil;
++}
++
++void ra_embed_finish_from_loop(void)
++{
++   if (!embedded_instance)
++      return;
++   ra_embed_stopping = true;
++   rarch_stop_draw_observer();
++   main_exit(NULL);
++   ra_embed_clear_buttons();
++   ra_embed_active = false;
++   embedded_instance = nil;
++   apple_platform = nil;
++}
++
++void ra_embed_pause(void)
++{
++   if (embedded_instance)
++      command_event(CMD_EVENT_PAUSE, NULL);
++}
++
++void ra_embed_resume(void)
++{
++   if (embedded_instance)
++      command_event(CMD_EVENT_UNPAUSE, NULL);
++}
++
++void ra_embed_reset(void)
++{
++   if (embedded_instance)
++      core_reset();
++}
++
++void ra_embed_set_rate(double rate)
++{
++   if (!embedded_instance)
++      return;
++   settings_t *settings = config_get_ptr();
++   runloop_state_t *runloop = runloop_state_get_ptr();
++   if (settings)
++      settings->floats.fastforward_ratio = rate > 1.0 ? (float)rate : 1.0f;
++   if (rate > 1.0)
++      runloop->flags |= RUNLOOP_FLAG_FASTMOTION;
++   else
++      runloop->flags &= ~RUNLOOP_FLAG_FASTMOTION;
++}
++
++double ra_embed_aspect_ratio(void)
++{
++   return embedded_instance ? video_driver_get_core_aspect() : 0.0;
++}
++
++NSData *ra_embed_save_state(void)
++{
++   if (!embedded_instance)
++      return nil;
++   size_t size = core_serialize_size();
++   if (!size)
++      return nil;
++   NSMutableData *state = [NSMutableData dataWithLength:size];
++   retro_ctx_serialize_info_t info = { .data = state.mutableBytes, .size = size };
++   return core_serialize(&info) ? state : nil;
++}
++
++BOOL ra_embed_load_state(NSData *state)
++{
++   if (!embedded_instance || !state.length)
++      return NO;
++   retro_ctx_serialize_info_t info = { .data_const = state.bytes, .size = state.length };
++   return core_unserialize(&info);
++}
++
++NSData *ra_embed_save_sram(void)
++{
++   if (!embedded_instance)
++      return nil;
++   retro_ctx_memory_info_t memory = { .id = RETRO_MEMORY_SAVE_RAM };
++   if (!core_get_memory(&memory) || !memory.data || !memory.size)
++      return nil;
++   return [NSData dataWithBytes:memory.data length:memory.size];
++}
++
+ ui_companion_driver_t ui_companion_cocoatouch = {
+    NULL, /* init */
+    NULL, /* deinit */
