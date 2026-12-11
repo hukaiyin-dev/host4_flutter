@@ -391,8 +391,18 @@ extension DataHelper {
                 return (.failure(invalidSubIDPacketError(protocolID, packet: all)), true)
             }
             
-            if subID == .state_06{
-                responseDic = analyzeGamePadKeysState(all)
+            if subID == .state_06 {
+                if all.count == 39 {
+                    responseDic = analyzeGamePadKeysState(all)
+                } else if let (stateData, _, _) = handleSubIDFragmentedData(all, sn, skip: 1),
+                          stateData.count == 35 {
+                    // BLE adds device/count/index to each fragment. Restore the
+                    // four-byte header expected by the complete-state parser.
+                    let header = Data([0x27, protocolID.rawValue, subIDRaw, all[3]])
+                    responseDic = analyzeGamePadKeysState(header + stateData)
+                } else {
+                    isComplete = false
+                }
             }
         case .gpkeys:
             responseDic = analyzeGamePadBitKeys(payload)

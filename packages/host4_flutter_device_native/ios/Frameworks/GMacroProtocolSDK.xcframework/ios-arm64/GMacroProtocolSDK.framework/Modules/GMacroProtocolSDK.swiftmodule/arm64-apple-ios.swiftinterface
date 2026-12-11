@@ -1,7 +1,7 @@
 // swift-interface-format-version: 1.0
-// swift-compiler-version: Apple Swift version 6.2.3 effective-5.10 (swiftlang-6.2.3.3.21 clang-1700.6.3.2)
-// swift-module-flags: -target arm64-apple-ios13.0 -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -Onone -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -module-name GMacroProtocolSDK
-// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.3
+// swift-compiler-version: Apple Swift version 6.4 effective-5.10 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
+// swift-module-flags: -target arm64-apple-ios15.0 -enable-objc-interop -enable-library-evolution -language-mode 5 -Onone -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -module-name GMacroProtocolSDK
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.4
 import BluetoothKit
 import CoreBluetooth
 import Foundation
@@ -11,7 +11,7 @@ import UIKit
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
-@objc public enum KeyboardKey : Swift.UInt8, Swift.Sendable {
+@objc public enum KeyboardKey : Swift::UInt8, Swift::Sendable {
   case Reserved = 0x00
   case errorRollOver = 0x01
   case postFail = 0x02
@@ -231,18 +231,16 @@ import _SwiftConcurrencyShims
   case rightShift = 0xE5
   case rightAlt = 0xE6
   case rightGUI = 0xE7
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum MouseKey : Swift.UInt8, Swift.Sendable {
+@objc public enum MouseKey : Swift::UInt8, Swift::Sendable {
   case leftButton = 0x01
   case rightButton = 0x02
   case middleButton = 0x03
@@ -250,18 +248,16 @@ import _SwiftConcurrencyShims
   case scrollDown = 0x05
   case forward = 0x06
   case backward = 0x07
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum GamepadKey : Swift.Int, Swift.CaseIterable, Swift.Sendable {
+@objc public enum GamepadKey : Swift::Int, Swift::CaseIterable, Swift::Sendable {
   case none = 0
   case m1 = 0x01, m2 = 0x02, m3 = 0x03, m4 = 0x04, m5 = 0x05, m6 = 0x06
   case SL_L = 0x11, SR_L = 0x12, SL_R = 0x13, SR_R = 0x14
@@ -277,434 +273,194 @@ import _SwiftConcurrencyShims
   case lrLeftUp = 0xE5, lrRightUp = 0xE6, lrLeftDown = 0xE7, lrRightDown = 0xE8
   case J2 = 0xF0, rrLeft = 0xF1, rrRight = 0xF2, rrUp = 0xF3, rrDown = 0xF4
   case rrLeftUp = 0xF5, rrRightUp = 0xF6, rrLeftDown = 0xF7, rrRightDown = 0xF8
-  public var rawValue: Swift.Int {
+  public var rawValue: Swift::Int {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.Int)
-  #endif
-  public typealias AllCases = [GMacroProtocolSDK.GamepadKey]
-  public typealias RawValue = Swift.Int
-  nonisolated public static var allCases: [GMacroProtocolSDK.GamepadKey] {
+  public init?(rawValue: Swift::Int)
+  public typealias AllCases = [GMacroProtocolSDK::GamepadKey]
+  public typealias RawValue = Swift::Int
+  nonisolated public static var allCases: [GMacroProtocolSDK::GamepadKey] {
     get
   }
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchLight(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchLightPosition(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchSupportedLightEffects(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchCurrentLightEffect(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setLightColor(position: GMacroProtocolSDK.LightPosition, groupCount: Swift.Int, colors: [(red: Swift.UInt8, green: Swift.UInt8, blue: Swift.UInt8)], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setLightEffect(position: GMacroProtocolSDK.LightPosition, groupCount: Swift.Int, isOn: Swift.Bool, light: Swift.Int, speed: Swift.Int, mode: GMacroProtocolSDK.LightMajorMode, subMode: GMacroProtocolSDK.LightSubMode, colors: [(red: Swift.UInt8, green: Swift.UInt8, blue: Swift.UInt8)], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func fetchLight(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchLightPosition(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchSupportedLightEffects(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchCurrentLightEffect(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setLightColor(position: GMacroProtocolSDK::LightPosition, groupCount: Swift::Int, colors: [(red: Swift::UInt8, green: Swift::UInt8, blue: Swift::UInt8)], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setLightEffect(position: GMacroProtocolSDK::LightPosition, groupCount: Swift::Int, isOn: Swift::Bool, light: Swift::Int, speed: Swift::Int, mode: GMacroProtocolSDK::LightMajorMode, subMode: GMacroProtocolSDK::LightSubMode, colors: [(red: Swift::UInt8, green: Swift::UInt8, blue: Swift::UInt8)], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchCurrentLightConfig(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setLightConfig(effect: Swift.Int, colorR: Swift.UInt8, colorG: Swift.UInt8, colorB: Swift.UInt8, light: Swift.Int, speed: Swift.Int, profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setChannelLightSwitch(isOn: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchChannelLightSwitch(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setChannelLightBrightness(brightness: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchChannelLightBrightness(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func fetchCurrentLightConfig(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setLightConfig(effect: Swift::Int, colorR: Swift::UInt8, colorG: Swift::UInt8, colorB: Swift::UInt8, light: Swift::Int, speed: Swift::Int, profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setChannelLightSwitch(isOn: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchChannelLightSwitch(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setChannelLightBrightness(brightness: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchChannelLightBrightness(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchDeviceVersion(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchAppWakeKeyType(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchMobapadDeviceInfo(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGameMacroDefaultInfo(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGameMacroDefaultInfo16(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func resetDevice(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchPrintingType(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func fetchDeviceVersion(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchAppWakeKeyType(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchMobapadDeviceInfo(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGameMacroDefaultInfo(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGameMacroDefaultInfo16(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func resetDevice(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchPrintingType(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func switchToNormalMode(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func switchToTestMode(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func switchToConfigMode(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func switchToNormalMode(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func switchToTestMode(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func switchToConfigMode(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateReportRate(_ rate: Swift.Int, finish: (() -> Swift.Void)? = nil, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchReportRate(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func updateReportRate(_ rate: Swift::Int, finish: (() -> Swift::Void)? = nil, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchReportRate(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchSupportCalibration(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchCalibrationKey(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateSwitchLayout(isOpen: Swift.Bool, locking: Swift.Bool, exchange: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func fetchSupportCalibration(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchCalibrationKey(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateSwitchLayout(isOpen: Swift::Bool, locking: Swift::Bool, exchange: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchHandleWorkMode(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateHandleWorkMode(mode: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchCurrentHandleMode(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateCurrentHandleMode(mode: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func fetchHandleWorkMode(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateHandleWorkMode(mode: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchCurrentHandleMode(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateCurrentHandleMode(mode: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func switchToProfile(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func switchToTestProfile(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func switchToProfile(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func switchToTestProfile(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateHandleFunction(handleOn: Swift.Bool, ep3CallbackOn: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func updateHandleFunction(handleOn: Swift::Bool, ep3CallbackOn: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateKeyTurbo(_ values: [(GMacroProtocolSDK.GamepadKey, GMacroProtocolSDK.TurboMode, Swift.Int)], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateKeyTurbo16(_ values: [(GMacroProtocolSDK.GamepadKey, GMacroProtocolSDK.TurboMode, Swift.Int)], pressDuration: Swift.Int = 1, device: Swift.Int = 0, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateKeyTurboTiming(_ values: [(key: GMacroProtocolSDK.GamepadKey, turbo: GMacroProtocolSDK.TurboMode, pressDuration: Swift.Int, interval: Swift.Int)], device: Swift.Int = 0, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryKeyTurbo16(_ key: GMacroProtocolSDK.GamepadKey, device: Swift.Int = 0, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryAllKeyTurbo16(device: Swift.Int = 0, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func querySupportedTurboKeys(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func updateKeyTurbo(_ values: [(GMacroProtocolSDK::GamepadKey, GMacroProtocolSDK::TurboMode, Swift::Int)], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateKeyTurbo16(_ values: [(GMacroProtocolSDK::GamepadKey, GMacroProtocolSDK::TurboMode, Swift::Int)], pressDuration: Swift::Int = 1, device: Swift::Int = 0, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateKeyTurboTiming(_ values: [(key: GMacroProtocolSDK::GamepadKey, turbo: GMacroProtocolSDK::TurboMode, pressDuration: Swift::Int, interval: Swift::Int)], device: Swift::Int = 0, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryKeyTurbo16(_ key: GMacroProtocolSDK::GamepadKey, device: Swift::Int = 0, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryAllKeyTurbo16(device: Swift::Int = 0, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func querySupportedTurboKeys(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setSleepTime(time: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func getSleepTime(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func setSleepTime(time: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func getSleepTime(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryCurrentMacro(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryMacroKeys(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryMacroRecordableKeys(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryMacroTimeRange(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryMacroMaxGroups(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setMacroKeys(_ macroKey: GMacroProtocolSDK.MacroKey, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setMacroInterval(profile: Swift.Int, key: GMacroProtocolSDK.GamepadKey, intervalTime: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func queryCurrentMacro(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryMacroKeys(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryMacroRecordableKeys(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryMacroTimeRange(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryMacroMaxGroups(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setMacroKeys(_ macroKey: GMacroProtocolSDK::MacroKey, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setMacroInterval(profile: Swift::Int, key: GMacroProtocolSDK::GamepadKey, intervalTime: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func startMacroPlatform(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func endMacroConfig(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func startRecord(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func endRecord(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchCurrentProfile(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func startMacroPlatform(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func endMacroConfig(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func startRecord(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func endRecord(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchCurrentProfile(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func trigger(leftMin: Swift.Int, leftMax: Swift.Int, rightMin: Swift.Int, rightMax: Swift.Int, finish: (() -> ())? = nil, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func leftTriggerCurve(cgPoints: [CoreFoundation.CGPoint], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func rightTriggerCurve(cgPoints: [CoreFoundation.CGPoint], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func triggerQuickSwitch(leftOn: Swift.Bool, rightOn: Swift.Bool, finish: (() -> ())? = nil, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func getTriggerQuickSwitch(finish: (() -> ())? = nil, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func trigger(leftMin: Swift::Int, leftMax: Swift::Int, rightMin: Swift::Int, rightMax: Swift::Int, finish: (() -> ())? = nil, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func leftTriggerCurve(cgPoints: [CoreFoundation::CGPoint], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func rightTriggerCurve(cgPoints: [CoreFoundation::CGPoint], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func triggerQuickSwitch(leftOn: Swift::Bool, rightOn: Swift::Bool, finish: (() -> ())? = nil, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func getTriggerQuickSwitch(finish: (() -> ())? = nil, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func startTriggerCalibration(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func endTriggerCalibration(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func startTriggerCalibration(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func endTriggerCalibration(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchTriggerLinearOutput(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func fetchTriggerLinearOutput(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func triggerLinearOutput(leftMode: Swift.Int, leftThreshold: Swift.Int, rightMode: Swift.Int, rightThreshold: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func triggerLinearOutput(leftMode: Swift::Int, leftThreshold: Swift::Int, rightMode: Swift::Int, rightThreshold: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setVibrationLevel(left: Swift.Int, right: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func testVibration(left: Swift.Int, right: Swift.Int, position: GMacroProtocolSDK.VibrationPosition, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func setVibrationLevel(left: Swift::Int, right: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func testVibration(left: Swift::Int, right: Swift::Int, position: GMacroProtocolSDK::VibrationPosition, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchMotorSwitchState(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateMotorSwitchState(isOn: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func fetchMotorSwitchState(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateMotorSwitchState(isOn: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryMappableKeys(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryMappableGamepadKeys(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setKeyMappings(_ keyMappings: [GMacroProtocolSDK.GamepadKeyMapping], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setHandleKeyMapping(original: GMacroProtocolSDK.GamepadKey, mapped: GMacroProtocolSDK.GamepadKey, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setMouseKeyMappings(_ keyMappings: [GMacroProtocolSDK.MouseKeyMapping], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setKeyboardKeyMappings(_ keyMappings: [GMacroProtocolSDK.KeyboardKeyMapping], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryCurrentMapping(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func queryMappableKeys(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryMappableGamepadKeys(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setKeyMappings(_ keyMappings: [GMacroProtocolSDK::GamepadKeyMapping], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setHandleKeyMapping(original: GMacroProtocolSDK::GamepadKey, mapped: GMacroProtocolSDK::GamepadKey, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setMouseKeyMappings(_ keyMappings: [GMacroProtocolSDK::MouseKeyMapping], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setKeyboardKeyMappings(_ keyMappings: [GMacroProtocolSDK::KeyboardKeyMapping], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryCurrentMapping(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setMultiKeyMapping(original: GMacroProtocolSDK.GamepadKey, mappedKeys: [GMacroProtocolSDK.MappedKey], finish: (() -> Swift.Void)? = nil, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryAllMultiMappings(finish: (() -> Swift.Void)? = nil, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryMultiMapping(for original: GMacroProtocolSDK.GamepadKey, finish: (() -> Swift.Void)? = nil, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func setMultiKeyMapping(original: GMacroProtocolSDK::GamepadKey, mappedKeys: [GMacroProtocolSDK::MappedKey], finish: (() -> Swift::Void)? = nil, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryAllMultiMappings(finish: (() -> Swift::Void)? = nil, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryMultiMapping(for original: GMacroProtocolSDK::GamepadKey, finish: (() -> Swift::Void)? = nil, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateRockerLinear(leftMin: Swift.Int, leftMax: Swift.Int, leftXFlip: Swift.Bool, leftYFlip: Swift.Bool, rightMin: Swift.Int, rightMax: Swift.Int, rightXFlip: Swift.Bool, rightYFlip: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateLeftRocker3DCurve(cgPoints: [CoreFoundation.CGPoint], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateRightRocker3DCurve(cgPoints: [CoreFoundation.CGPoint], response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func rockerDeadZoneCompensation(left: Swift.Int, right: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func rockerDeadZoneRegressionComp(left: Swift.Int, right: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func rockerTriggerType(leftRigger: GMacroProtocolSDK.CurveTriggerMode, leftGamepadKey: GMacroProtocolSDK.GamepadKey, rightRigger: GMacroProtocolSDK.CurveTriggerMode, rightGamepadKey: GMacroProtocolSDK.GamepadKey, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func rockerOutputGraphics(left: GMacroProtocolSDK.OutputGraphics, right: GMacroProtocolSDK.OutputGraphics, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateRockerAntiDeadZone(min: Swift.Int, max: Swift.Int, isLeft: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchRockerAntiDeadZone(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func updateRockerLinear(leftMin: Swift::Int, leftMax: Swift::Int, leftXFlip: Swift::Bool, leftYFlip: Swift::Bool, rightMin: Swift::Int, rightMax: Swift::Int, rightXFlip: Swift::Bool, rightYFlip: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateLeftRocker3DCurve(cgPoints: [CoreFoundation::CGPoint], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateRightRocker3DCurve(cgPoints: [CoreFoundation::CGPoint], response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func rockerDeadZoneCompensation(left: Swift::Int, right: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func rockerDeadZoneRegressionComp(left: Swift::Int, right: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func rockerTriggerType(leftRigger: GMacroProtocolSDK::CurveTriggerMode, leftGamepadKey: GMacroProtocolSDK::GamepadKey, rightRigger: GMacroProtocolSDK::CurveTriggerMode, rightGamepadKey: GMacroProtocolSDK::GamepadKey, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func rockerOutputGraphics(left: GMacroProtocolSDK::OutputGraphics, right: GMacroProtocolSDK::OutputGraphics, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateRockerAntiDeadZone(min: Swift::Int, max: Swift::Int, isLeft: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchRockerAntiDeadZone(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateTriggerTestVibrationSwitch(triggerTestVibration: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchTriggerTestVibrationSwitch(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateTriggerVibration(triggerVibration: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchTriggerVibration(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updategyroXYRatio(gyroXYRatio: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchgyroXYRatio(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateGyroMappingType(gyroMappingType: GMacroProtocolSDK.GyroMappingType, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGyroMappingType(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateChargingDock(isOn: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchChargingDock(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func updateTriggerTestVibrationSwitch(triggerTestVibration: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchTriggerTestVibrationSwitch(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateTriggerVibration(triggerVibration: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchTriggerVibration(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updategyroXYRatio(gyroXYRatio: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchgyroXYRatio(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateGyroMappingType(gyroMappingType: GMacroProtocolSDK::GyroMappingType, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGyroMappingType(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateChargingDock(isOn: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchChargingDock(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func startRockerCalibration(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func endRockerCalibration(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func startRockerCalibration(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func endRockerCalibration(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateRockerAdditional(leftDeadZone: Swift.Int, leftOutMax: Swift.Int, leftCurveApply: Swift.Int, leftCurveApplyKey: Swift.Int, leftLineCorrection: Swift.Int, rightDeadZone: Swift.Int, rightOutMax: Swift.Int, rightCurveApply: Swift.Int, rightCurveApplyKey: Swift.Int, rightLineCorrection: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func updateRockerAdditional(leftDeadZone: Swift::Int, leftOutMax: Swift::Int, leftCurveApply: Swift::Int, leftCurveApplyKey: Swift::Int, leftLineCorrection: Swift::Int, rightDeadZone: Swift::Int, rightOutMax: Swift::Int, rightCurveApply: Swift::Int, rightCurveApplyKey: Swift::Int, rightLineCorrection: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryGyroTriggerKeys(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func queryGyroMappingModes(profile: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setMotion(motionEnabled: Swift.Bool, mappingEnabled: Swift.Bool, triggerMode: GMacroProtocolSDK.MotionTriggerMode, triggerKey: GMacroProtocolSDK.GamepadKey, deadZone: Swift.Int, sensitivity: Swift.Int, mappingMode: GMacroProtocolSDK.MotionMappingMode, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setMotionSecondary(isOn: Swift.Bool, triggerMode: GMacroProtocolSDK.MotionTriggerMode, triggerKey: GMacroProtocolSDK.GamepadKey, sensitivity: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setMotionHorizontalAxis(axis: GMacroProtocolSDK.GyroAxis, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchMotionHorizontalAxis(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGyroDeadZoneComp(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGyroSensitivityCurve(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGyroSensitivity2(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setGyroXYInvert(xOn: Swift.Bool, yOn: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGyroXYInvert(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setGyroDeadZone(compensate: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func queryGyroTriggerKeys(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func queryGyroMappingModes(profile: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setMotion(motionEnabled: Swift::Bool, mappingEnabled: Swift::Bool, triggerMode: GMacroProtocolSDK::MotionTriggerMode, triggerKey: GMacroProtocolSDK::GamepadKey, deadZone: Swift::Int, sensitivity: Swift::Int, mappingMode: GMacroProtocolSDK::MotionMappingMode, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setMotionSecondary(isOn: Swift::Bool, triggerMode: GMacroProtocolSDK::MotionTriggerMode, triggerKey: GMacroProtocolSDK::GamepadKey, sensitivity: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setMotionHorizontalAxis(axis: GMacroProtocolSDK::GyroAxis, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchMotionHorizontalAxis(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGyroDeadZoneComp(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGyroSensitivityCurve(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGyroSensitivity2(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setGyroXYInvert(xOn: Swift::Bool, yOn: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGyroXYInvert(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setGyroDeadZone(compensate: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setGyroSensitivityCurve(x1: Swift.Int, y1: Swift.Int, x2: Swift.Int, y2: Swift.Int, x3: Swift.Int, y3: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func setGyroSensitivityCurve(x1: Swift::Int, y1: Swift::Int, x2: Swift::Int, y2: Swift::Int, x3: Swift::Int, y3: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func update(gyroOuterDeadZone: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGyroOuterDeadZone(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func updateGyroAxisSwap(isSwap: Swift.Bool, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func fetchGyroAxisSwap(response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func update(gyroOuterDeadZone: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGyroOuterDeadZone(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func updateGyroAxisSwap(isSwap: Swift::Bool, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func fetchGyroAxisSwap(response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func startGyroCalibration(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func endGyroCalibration(_ response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
-  #if compiler(>=5.3) && $NonescapableTypes
-  final public func setMotionParam(mappingSwitch: Swift.Bool, mappingKey: Swift.Int, triggerMode: Swift.Int, triggerKey: Swift.Int, inputType: Swift.Int, inputMode: Swift.Int, rollReversal: Swift.Bool, pitchReversal: Swift.Bool, yawReversal: Swift.Bool, sensitivity: Swift.Int, deadZoneCompensation: Swift.Int, curveType: Swift.Int, curvature: Swift.Int, ratio: Swift.Int, response: @escaping @Sendable (Swift.Result<[Swift.String : Any], any Swift.Error>) -> Swift.Void)
-  #endif
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func startGyroCalibration(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func endGyroCalibration(_ response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
+  final public func setMotionParam(mappingSwitch: Swift::Bool, mappingKey: Swift::Int, triggerMode: Swift::Int, triggerKey: Swift::Int, inputType: Swift::Int, inputMode: Swift::Int, rollReversal: Swift::Bool, pitchReversal: Swift::Bool, yawReversal: Swift::Bool, sensitivity: Swift::Int, deadZoneCompensation: Swift::Int, curveType: Swift::Int, curvature: Swift::Int, ratio: Swift::Int, response: @escaping @Sendable (Swift::Result<[Swift::String : Any], any Swift::Error>) -> Swift::Void)
 }
-@objc public enum MediaKey : Swift.UInt8, Swift.CaseIterable {
+@objc public enum MediaKey : Swift::UInt8, Swift::CaseIterable {
   case none = 0x00
   case volumeUp = 0xE9
   case volumeDown = 0xEA
@@ -715,24 +471,22 @@ extension GMacroProtocolSDK.GMacroProtocolSession {
   case multitask = 0x40
   case pageUp = 0x4B
   case pageDown = 0x4E
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias AllCases = [GMacroProtocolSDK.MediaKey]
-  public typealias RawValue = Swift.UInt8
-  nonisolated public static var allCases: [GMacroProtocolSDK.MediaKey] {
+  public init?(rawValue: Swift::UInt8)
+  public typealias AllCases = [GMacroProtocolSDK::MediaKey]
+  public typealias RawValue = Swift::UInt8
+  nonisolated public static var allCases: [GMacroProtocolSDK::MediaKey] {
     get
   }
-  public var rawValue: Swift.UInt8 {
-    get
-  }
-}
-extension GMacroProtocolSDK.MediaKey : Swift.CustomStringConvertible {
-  public var description: Swift.String {
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum LightPosition : Swift.UInt8, Swift.Sendable {
+extension GMacroProtocolSDK::MediaKey : Swift::CustomStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+}
+@objc public enum LightPosition : Swift::UInt8, Swift::Sendable {
   case leftStickRing = 0x00
   case rightStickRing = 0x01
   case leftAmbient = 0x02
@@ -740,125 +494,117 @@ extension GMacroProtocolSDK.MediaKey : Swift.CustomStringConvertible {
   case homeButton = 0x04
   case backlight = 0x05
   case chargingDock = 0x06
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-public struct GamepadKeyMapping : Swift.Sendable {
-  public var original: GMacroProtocolSDK.GamepadKey
-  public var mapped: GMacroProtocolSDK.GamepadKey
-  public init(original: GMacroProtocolSDK.GamepadKey, mapped: GMacroProtocolSDK.GamepadKey)
+public struct GamepadKeyMapping : Swift::Sendable {
+  public var original: GMacroProtocolSDK::GamepadKey
+  public var mapped: GMacroProtocolSDK::GamepadKey
+  public init(original: GMacroProtocolSDK::GamepadKey, mapped: GMacroProtocolSDK::GamepadKey)
 }
-public struct MouseKeyMapping : Swift.Sendable {
-  public var original: GMacroProtocolSDK.GamepadKey
-  public var mapped: GMacroProtocolSDK.MouseKey
-  public init(original: GMacroProtocolSDK.GamepadKey, mapped: GMacroProtocolSDK.MouseKey)
+public struct MouseKeyMapping : Swift::Sendable {
+  public var original: GMacroProtocolSDK::GamepadKey
+  public var mapped: GMacroProtocolSDK::MouseKey
+  public init(original: GMacroProtocolSDK::GamepadKey, mapped: GMacroProtocolSDK::MouseKey)
 }
-public struct KeyboardKeyMapping : Swift.Sendable {
-  public var original: GMacroProtocolSDK.GamepadKey
-  public var mapped: GMacroProtocolSDK.KeyboardKey
-  public init(original: GMacroProtocolSDK.GamepadKey, mapped: GMacroProtocolSDK.KeyboardKey)
+public struct KeyboardKeyMapping : Swift::Sendable {
+  public var original: GMacroProtocolSDK::GamepadKey
+  public var mapped: GMacroProtocolSDK::KeyboardKey
+  public init(original: GMacroProtocolSDK::GamepadKey, mapped: GMacroProtocolSDK::KeyboardKey)
 }
-public enum MappedKeyType : Swift.Int, Swift.Sendable {
+public enum MappedKeyType : Swift::Int, Swift::Sendable {
   case gamepad
   case mouse
   case keyboard
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.Int)
-  #endif
-  public typealias RawValue = Swift.Int
-  public var rawValue: Swift.Int {
-    get
-  }
-}
-public enum MappedKey : Swift.Sendable {
-  case gamepad([GMacroProtocolSDK.GamepadKey])
-  case mouse([GMacroProtocolSDK.MouseKey])
-  case keyboard([GMacroProtocolSDK.KeyboardKey])
-  public var type: GMacroProtocolSDK.MappedKeyType {
-    get
-  }
-  public var values: [Swift.Int] {
+  public init?(rawValue: Swift::Int)
+  public typealias RawValue = Swift::Int
+  public var rawValue: Swift::Int {
     get
   }
 }
-public struct MultiKeyMapping : Swift.Sendable {
-  public var original: GMacroProtocolSDK.GamepadKey
-  public var mapped: [GMacroProtocolSDK.MappedKey]
-  public init(original: GMacroProtocolSDK.GamepadKey, mapped: [GMacroProtocolSDK.MappedKey])
+public enum MappedKey : Swift::Sendable {
+  case gamepad([GMacroProtocolSDK::GamepadKey])
+  case mouse([GMacroProtocolSDK::MouseKey])
+  case keyboard([GMacroProtocolSDK::KeyboardKey])
+  public var type: GMacroProtocolSDK::MappedKeyType {
+    get
+  }
+  public var values: [Swift::Int] {
+    get
+  }
 }
-@objc @objcMembers public class GamepadKeyMappingBridge : ObjectiveC.NSObject {
-  @objc final public let original: Swift.Int
-  @objc final public let mapped: Swift.Int
-  public init(mapping: GMacroProtocolSDK.GamepadKeyMapping)
-  @objc public init(original: Swift.Int, mapped: Swift.Int)
+public struct MultiKeyMapping : Swift::Sendable {
+  public var original: GMacroProtocolSDK::GamepadKey
+  public var mapped: [GMacroProtocolSDK::MappedKey]
+  public init(original: GMacroProtocolSDK::GamepadKey, mapped: [GMacroProtocolSDK::MappedKey])
+}
+@objc @objcMembers public class GamepadKeyMappingBridge : ObjectiveC::NSObject {
+  @objc final public let original: Swift::Int
+  @objc final public let mapped: Swift::Int
+  public init(mapping: GMacroProtocolSDK::GamepadKeyMapping)
+  @objc public init(original: Swift::Int, mapped: Swift::Int)
   @objc deinit
 }
-@objc @objcMembers public class MouseKeyMappingBridge : ObjectiveC.NSObject {
-  @objc final public let original: Swift.Int
-  @objc final public let mapped: Swift.Int
-  public init(mapping: GMacroProtocolSDK.MouseKeyMapping)
+@objc @objcMembers public class MouseKeyMappingBridge : ObjectiveC::NSObject {
+  @objc final public let original: Swift::Int
+  @objc final public let mapped: Swift::Int
+  public init(mapping: GMacroProtocolSDK::MouseKeyMapping)
   @objc deinit
 }
-@objc @objcMembers public class KeyboardKeyMappingBridge : ObjectiveC.NSObject {
-  @objc final public let original: Swift.Int
-  @objc final public let mapped: Swift.Int
-  public init(mapping: GMacroProtocolSDK.KeyboardKeyMapping)
+@objc @objcMembers public class KeyboardKeyMappingBridge : ObjectiveC::NSObject {
+  @objc final public let original: Swift::Int
+  @objc final public let mapped: Swift::Int
+  public init(mapping: GMacroProtocolSDK::KeyboardKeyMapping)
   @objc deinit
 }
-@objc @objcMembers public class MappedKeyBridge : ObjectiveC.NSObject {
-  @objc final public let type: Swift.Int
-  @objc final public let values: [Swift.Int]
-  @objc public init(type: Swift.Int, values: [Swift.Int])
-  public init(mappedKey: GMacroProtocolSDK.MappedKey)
-  #if compiler(>=5.3) && $NonescapableTypes
-  public func toMappedKey() -> GMacroProtocolSDK.MappedKey?
-  #endif
+@objc @objcMembers public class MappedKeyBridge : ObjectiveC::NSObject {
+  @objc final public let type: Swift::Int
+  @objc final public let values: [Swift::Int]
+  @objc public init(type: Swift::Int, values: [Swift::Int])
+  public init(mappedKey: GMacroProtocolSDK::MappedKey)
+  public func toMappedKey() -> GMacroProtocolSDK::MappedKey?
   @objc deinit
 }
-@objc @objcMembers public class MultiKeyMappingBridge : ObjectiveC.NSObject {
-  @objc final public let original: GMacroProtocolSDK.GamepadKey
-  @objc final public let mapped: [GMacroProtocolSDK.MappedKeyBridge]
-  @objc public init(original: GMacroProtocolSDK.GamepadKey, mapped: [GMacroProtocolSDK.MappedKeyBridge])
-  @objc convenience public init(originalCode: Swift.Int, mapped: [GMacroProtocolSDK.MappedKeyBridge])
-  @objc public var originalCode: Swift.Int {
+@objc @objcMembers public class MultiKeyMappingBridge : ObjectiveC::NSObject {
+  @objc final public let original: GMacroProtocolSDK::GamepadKey
+  @objc final public let mapped: [GMacroProtocolSDK::MappedKeyBridge]
+  @objc public init(original: GMacroProtocolSDK::GamepadKey, mapped: [GMacroProtocolSDK::MappedKeyBridge])
+  @objc convenience public init(originalCode: Swift::Int, mapped: [GMacroProtocolSDK::MappedKeyBridge])
+  @objc public var originalCode: Swift::Int {
     @objc get
   }
   @objc deinit
 }
-extension GMacroProtocolSDK.GamepadKey {
-  public var gamepadKeyString: Swift.String {
+extension GMacroProtocolSDK::GamepadKey {
+  public var gamepadKeyString: Swift::String {
     get
   }
 }
-@objc public enum LightMajorMode : Swift.UInt8, Swift.Sendable {
+@objc public enum LightMajorMode : Swift::UInt8, Swift::Sendable {
   case constant = 0x00
   case breathing = 0x01
   case gradient = 0x02
   case wave = 0x03
   case singleWave = 0x04
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum LightSubMode : Swift.Int, Swift.Sendable {
+@objc public enum LightSubMode : Swift::Int, Swift::Sendable {
   case fixedColor
   case sequential
   case random
@@ -873,18 +619,16 @@ extension GMacroProtocolSDK.GamepadKey {
   case counterClockwise
   case bounceLeftRight
   case bounceCenter
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.Int)
-  #endif
-  public typealias RawValue = Swift.Int
-  public var rawValue: Swift.Int {
+  public init?(rawValue: Swift::Int)
+  public typealias RawValue = Swift::Int
+  public var rawValue: Swift::Int {
     get
   }
 }
-@objc public enum ModifierKey : Swift.UInt8, Swift.CaseIterable {
+@objc public enum ModifierKey : Swift::UInt8, Swift::CaseIterable {
   case none = 0x00
   case leftControl = 0x01
   case leftShift = 0x02
@@ -894,416 +638,384 @@ extension GMacroProtocolSDK.GamepadKey {
   case rightShift = 0x20
   case rightAlt = 0x40
   case rightGUI = 0x80
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias AllCases = [GMacroProtocolSDK.ModifierKey]
-  public typealias RawValue = Swift.UInt8
-  nonisolated public static var allCases: [GMacroProtocolSDK.ModifierKey] {
+  public init?(rawValue: Swift::UInt8)
+  public typealias AllCases = [GMacroProtocolSDK::ModifierKey]
+  public typealias RawValue = Swift::UInt8
+  nonisolated public static var allCases: [GMacroProtocolSDK::ModifierKey] {
     get
   }
-  public var rawValue: Swift.UInt8 {
-    get
-  }
-}
-extension GMacroProtocolSDK.ModifierKey : Swift.CustomStringConvertible {
-  public var description: Swift.String {
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum MouseCoreButton : Swift.UInt8, Swift.CaseIterable {
+extension GMacroProtocolSDK::ModifierKey : Swift::CustomStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+}
+@objc public enum MouseCoreButton : Swift::UInt8, Swift::CaseIterable {
   case none = 0x00
   case leftButton = 0x01
   case rightButton = 0x02
   case middleButton = 0x04
   case backButton = 0x08
   case forwardButton = 0x10
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias AllCases = [GMacroProtocolSDK.MouseCoreButton]
-  public typealias RawValue = Swift.UInt8
-  nonisolated public static var allCases: [GMacroProtocolSDK.MouseCoreButton] {
+  public init?(rawValue: Swift::UInt8)
+  public typealias AllCases = [GMacroProtocolSDK::MouseCoreButton]
+  public typealias RawValue = Swift::UInt8
+  nonisolated public static var allCases: [GMacroProtocolSDK::MouseCoreButton] {
     get
   }
-  public var rawValue: Swift.UInt8 {
-    get
-  }
-}
-extension GMacroProtocolSDK.MouseCoreButton : Swift.CustomStringConvertible {
-  public var description: Swift.String {
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum MouseWheelButton : Swift.UInt8, Swift.CaseIterable {
+extension GMacroProtocolSDK::MouseCoreButton : Swift::CustomStringConvertible {
+  public var description: Swift::String {
+    get
+  }
+}
+@objc public enum MouseWheelButton : Swift::UInt8, Swift::CaseIterable {
   case none = 0x00
   case wheelUp = 0x01
   case wheelDown = 0x02
   case wheelLeft = 0x04
   case wheelRight = 0x08
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias AllCases = [GMacroProtocolSDK.MouseWheelButton]
-  public typealias RawValue = Swift.UInt8
-  nonisolated public static var allCases: [GMacroProtocolSDK.MouseWheelButton] {
+  public init?(rawValue: Swift::UInt8)
+  public typealias AllCases = [GMacroProtocolSDK::MouseWheelButton]
+  public typealias RawValue = Swift::UInt8
+  nonisolated public static var allCases: [GMacroProtocolSDK::MouseWheelButton] {
     get
   }
-  public var rawValue: Swift.UInt8 {
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-extension GMacroProtocolSDK.MouseWheelButton : Swift.CustomStringConvertible {
-  public var description: Swift.String {
+extension GMacroProtocolSDK::MouseWheelButton : Swift::CustomStringConvertible {
+  public var description: Swift::String {
     get
   }
 }
 public protocol GMacroDataDelegate : AnyObject {
-  func progress(_ progress: CoreFoundation.CGFloat)
+  func progress(_ progress: CoreFoundation::CGFloat)
   func success()
-  func error(_ message: Swift.String)
-  func onceByteCount() -> Swift.Int
-  func receiveTestKeys(_ keys: [GMacroProtocolSDK.GamepadKey], j1x: Swift.Int, j1y: Swift.Int, j2x: Swift.Int, j2y: Swift.Int, l2: Swift.Int, r2: Swift.Int)
-  func receiveConfigKeys(_ keys: [GMacroProtocolSDK.GamepadKey])
-  func receiveTestKeyboardMouse(_ modifierKeys: [GMacroProtocolSDK.ModifierKey], keyboardKeys: [GMacroProtocolSDK.KeyboardKey], mouseCores: [GMacroProtocolSDK.MouseCoreButton], mouseWheels: [GMacroProtocolSDK.MouseWheelButton], mouseX: Swift.Int8, mouseY: Swift.Int8, mediaKeys: [GMacroProtocolSDK.MediaKey])
-  func receiveRecordKeys(_ value: GMacroProtocolSDK.MacroComkeyBridge)
-  func endRecordKeys(_ code: Swift.Int)
-  func finishCalibration(_ type: Swift.Int, subId: Swift.Int, result: Swift.Int, param1: [Swift.Int], param2: [Swift.Int])
-  func devConnectState(_ state: Swift.Int)
-  func receiveDevKeysState(_ keys: [GMacroProtocolSDK.GamepadKey], j1x: Swift.Int, j1x_o: Swift.Int, j1y: Swift.Int, j1y_o: Swift.Int, j2x: Swift.Int, j2x_o: Swift.Int, j2y: Swift.Int, j2y_o: Swift.Int, l2: Swift.Int, l2_o: Swift.Int, r2: Swift.Int, r2_o: Swift.Int)
+  func error(_ message: Swift::String)
+  func onceByteCount() -> Swift::Int
+  func receiveTestKeys(_ keys: [GMacroProtocolSDK::GamepadKey], j1x: Swift::Int, j1y: Swift::Int, j2x: Swift::Int, j2y: Swift::Int, l2: Swift::Int, r2: Swift::Int)
+  func receiveConfigKeys(_ keys: [GMacroProtocolSDK::GamepadKey])
+  func receiveTestKeyboardMouse(_ modifierKeys: [GMacroProtocolSDK::ModifierKey], keyboardKeys: [GMacroProtocolSDK::KeyboardKey], mouseCores: [GMacroProtocolSDK::MouseCoreButton], mouseWheels: [GMacroProtocolSDK::MouseWheelButton], mouseX: Swift::Int8, mouseY: Swift::Int8, mediaKeys: [GMacroProtocolSDK::MediaKey])
+  func receiveRecordKeys(_ value: GMacroProtocolSDK::MacroComkeyBridge)
+  func endRecordKeys(_ code: Swift::Int)
+  func finishCalibration(_ type: Swift::Int, subId: Swift::Int, result: Swift::Int, param1: [Swift::Int], param2: [Swift::Int])
+  func devConnectState(_ state: Swift::Int)
+  func receiveDevKeysState(_ keys: [GMacroProtocolSDK::GamepadKey], j1x: Swift::Int, j1x_o: Swift::Int, j1y: Swift::Int, j1y_o: Swift::Int, j2x: Swift::Int, j2x_o: Swift::Int, j2y: Swift::Int, j2y_o: Swift::Int, l2: Swift::Int, l2_o: Swift::Int, r2: Swift::Int, r2_o: Swift::Int)
 }
-@objc @_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers public class DataHelper : ObjectiveC.NSObject, @unchecked Swift.Sendable {
-  public typealias SendPacketHandler = (_ data: Foundation.Data, _ totalCount: Swift.Int, _ sentCount: Swift.Int, _ uuidString: Swift.String, _ silent: Swift.Bool, _ finish: (() -> Swift.Void)?, _ response: ((Foundation.NSDictionary?, Foundation.NSError?) -> Swift.Void)?) -> Swift.Void
-  public func setup(with delegate: any GMacroProtocolSDK.GMacroDataDelegate)
+@objc @_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers public class DataHelper : ObjectiveC::NSObject, @unchecked Swift::Sendable {
+  public typealias SendPacketHandler = (_ data: Foundation::Data, _ totalCount: Swift::Int, _ sentCount: Swift::Int, _ uuidString: Swift::String, _ silent: Swift::Bool, _ finish: (() -> Swift::Void)?, _ response: ((Foundation::NSDictionary?, Foundation::NSError?) -> Swift::Void)?) -> Swift::Void
+  public func setup(with delegate: any GMacroProtocolSDK::GMacroDataDelegate)
   @objc deinit
 }
-@objc public enum OutputGraphics : Swift.UInt8, Swift.Sendable {
+@objc public enum OutputGraphics : Swift::UInt8, Swift::Sendable {
   case circle = 0
   case square = 1
   case roundedRect = 2
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum CurveTriggerMode : Swift.UInt8, Swift.Sendable {
+@objc public enum CurveTriggerMode : Swift::UInt8, Swift::Sendable {
   case continuous = 0
   case click = 1
   case hold = 2
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum GyroMappingType : Swift.UInt8, Swift.Sendable {
+@objc public enum GyroMappingType : Swift::UInt8, Swift::Sendable {
   case instant = 1
   case continuous = 2
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum VibrationPosition : Swift.UInt8, Swift.Sendable {
+@objc public enum VibrationPosition : Swift::UInt8, Swift::Sendable {
   case left = 0x01
   case right = 0x02
   case both = 0x03
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum MotionTriggerMode : Swift.UInt8, Swift.Sendable {
+@objc public enum MotionTriggerMode : Swift::UInt8, Swift::Sendable {
   case continuous = 0
   case click = 1
   case hold = 2
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum MotionMappingMode : Swift.UInt8, Swift.Sendable {
+@objc public enum MotionMappingMode : Swift::UInt8, Swift::Sendable {
   case dPad = 0
   case leftStick = 1
   case rightStick = 2
   case mouse = 3
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum GyroAxis : Swift.UInt8, Swift.Sendable {
+@objc public enum GyroAxis : Swift::UInt8, Swift::Sendable {
   case zAxis = 1
   case yAxis = 2
   case zAndYAxis = 3
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum MappingType : Swift.UInt8, Swift.Sendable {
+@objc public enum MappingType : Swift::UInt8, Swift::Sendable {
   case gamepad = 1
   case mouse = 2
   case keyboard = 4
   case multimedia = 8
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum CycleMode : Swift.UInt8, Swift.Sendable {
+@objc public enum CycleMode : Swift::UInt8, Swift::Sendable {
   case loop = 0
   case once = 1
   case hold = 2
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-@objc public enum TurboMode : Swift.UInt8, Swift.Sendable {
+@objc public enum TurboMode : Swift::UInt8, Swift::Sendable {
   case semiAuto = 0x00
   case fullAuto = 0x01
   case disabled = 0x02
-  public var description: Swift.String {
+  public var description: Swift::String {
     get
   }
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.UInt8)
-  #endif
-  public typealias RawValue = Swift.UInt8
-  public var rawValue: Swift.UInt8 {
-    get
-  }
-}
-public struct MacroKey : Swift.Sendable {
-  public var value: GMacroProtocolSDK.GamepadKey
-  public var cycle: GMacroProtocolSDK.CycleMode
-  public var intervalTime: Swift.Int
-  public var comKeys: [GMacroProtocolSDK.MacroComkey]
-  public init(value: GMacroProtocolSDK.GamepadKey, cycle: GMacroProtocolSDK.CycleMode = .loop, intervalTime: Swift.Int, comKeys: [GMacroProtocolSDK.MacroComkey])
-  public var description: Swift.String {
+  public init?(rawValue: Swift::UInt8)
+  public typealias RawValue = Swift::UInt8
+  public var rawValue: Swift::UInt8 {
     get
   }
 }
-public struct MacroComkey : Swift.Sendable {
-  public var keys: [GMacroProtocolSDK.GamepadKey]
-  public var keepTime: Swift.Int
-  public var intervalTime: Swift.Int
-  public init(keys: [GMacroProtocolSDK.GamepadKey], keepTime: Swift.Int = 100, intervalTime: Swift.Int = 0)
-  public var description: Swift.String {
+public struct MacroKey : Swift::Sendable {
+  public var value: GMacroProtocolSDK::GamepadKey
+  public var cycle: GMacroProtocolSDK::CycleMode
+  public var intervalTime: Swift::Int
+  public var comKeys: [GMacroProtocolSDK::MacroComkey]
+  public init(value: GMacroProtocolSDK::GamepadKey, cycle: GMacroProtocolSDK::CycleMode = .loop, intervalTime: Swift::Int, comKeys: [GMacroProtocolSDK::MacroComkey])
+  public var description: Swift::String {
     get
   }
 }
-@objc @objcMembers public class MacroComkeyBridge : ObjectiveC.NSObject, @unchecked Swift.Sendable {
-  @objc final public let keys: [Foundation.NSNumber]
-  @objc final public let keepTime: Swift.Int
-  @objc final public let intervalTime: Swift.Int
-  public init(comkey: GMacroProtocolSDK.MacroComkey)
+public struct MacroComkey : Swift::Sendable {
+  public var keys: [GMacroProtocolSDK::GamepadKey]
+  public var keepTime: Swift::Int
+  public var intervalTime: Swift::Int
+  public init(keys: [GMacroProtocolSDK::GamepadKey], keepTime: Swift::Int = 100, intervalTime: Swift::Int = 0)
+  public var description: Swift::String {
+    get
+  }
+}
+@objc @objcMembers public class MacroComkeyBridge : ObjectiveC::NSObject, @unchecked Swift::Sendable {
+  @objc final public let keys: [Foundation::NSNumber]
+  @objc final public let keepTime: Swift::Int
+  @objc final public let intervalTime: Swift::Int
+  public init(comkey: GMacroProtocolSDK::MacroComkey)
   @objc deinit
 }
-@objc @objcMembers public class MacroKeyBridge : ObjectiveC.NSObject, @unchecked Swift.Sendable {
-  @objc final public let value: Foundation.NSNumber?
-  @objc final public let cycle: GMacroProtocolSDK.CycleMode
-  @objc final public let comKeys: [GMacroProtocolSDK.MacroComkeyBridge]?
-  @objc final public let intervalTime: Swift.Int
-  public init(macroKey: GMacroProtocolSDK.MacroKey)
+@objc @objcMembers public class MacroKeyBridge : ObjectiveC::NSObject, @unchecked Swift::Sendable {
+  @objc final public let value: Foundation::NSNumber?
+  @objc final public let cycle: GMacroProtocolSDK::CycleMode
+  @objc final public let comKeys: [GMacroProtocolSDK::MacroComkeyBridge]?
+  @objc final public let intervalTime: Swift::Int
+  public init(macroKey: GMacroProtocolSDK::MacroKey)
   @objc deinit
 }
 public struct GPDConstant {
-  nonisolated(unsafe) public static var logHandler: ((_ items: [Any], _ separator: Swift.String, _ terminator: Swift.String) -> Swift.Void)?
-  nonisolated(unsafe) public static var responseTimeout: Swift.Double
-  nonisolated(unsafe) public static var messageInterval: Swift.Double
-  nonisolated(unsafe) public static var mfiOTAPacketInterval: Swift.Double
+  nonisolated(unsafe) public static var logHandler: ((_ items: [Any], _ separator: Swift::String, _ terminator: Swift::String) -> Swift::Void)?
+  nonisolated(unsafe) public static var responseTimeout: Swift::Double
+  nonisolated(unsafe) public static var messageInterval: Swift::Double
+  nonisolated(unsafe) public static var mfiOTAPacketInterval: Swift::Double
 }
 public struct KeyTurbo {
-  public var key: GMacroProtocolSDK.GamepadKey
-  public var turbo: GMacroProtocolSDK.TurboMode
-  public var speed: Swift.Int
-  public var pressDuration: Swift.Int
-  public init(key: GMacroProtocolSDK.GamepadKey, turbo: GMacroProtocolSDK.TurboMode, speed: Swift.Int = 10, pressDuration: Swift.Int = 1)
+  public var key: GMacroProtocolSDK::GamepadKey
+  public var turbo: GMacroProtocolSDK::TurboMode
+  public var speed: Swift::Int
+  public var pressDuration: Swift::Int
+  public init(key: GMacroProtocolSDK::GamepadKey, turbo: GMacroProtocolSDK::TurboMode, speed: Swift::Int = 10, pressDuration: Swift::Int = 1)
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  final public func startMFIOTA(data: Foundation.Data, dev: Swift.UInt8 = 0x01)
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func startMFIOTA(data: Foundation::Data, dev: Swift::UInt8 = 0x01)
 }
-public enum GMacroProtocolEvent : @unchecked Swift.Sendable {
-  case progress(CoreFoundation.CGFloat)
+public enum GMacroProtocolEvent : @unchecked Swift::Sendable {
+  case progress(CoreFoundation::CGFloat)
   case success
-  case failure(Swift.String)
-  case ota(type: GMacroProtocolSDK.GMacroOTAEventType, code: Swift.Int, progress: Swift.Int, total: Swift.Int, percent: CoreFoundation.CGFloat)
-  case testKeys([GMacroProtocolSDK.GamepadKey], j1x: Swift.Int, j1y: Swift.Int, j2x: Swift.Int, j2y: Swift.Int, l2: Swift.Int, r2: Swift.Int)
-  case configKeys([GMacroProtocolSDK.GamepadKey])
-  case testKeyboardMouse(modifierKeys: [GMacroProtocolSDK.ModifierKey], keyboardKeys: [GMacroProtocolSDK.KeyboardKey], mouseCores: [GMacroProtocolSDK.MouseCoreButton], mouseWheels: [GMacroProtocolSDK.MouseWheelButton], mouseX: Swift.Int8, mouseY: Swift.Int8, mediaKeys: [GMacroProtocolSDK.MediaKey])
-  case recordKeys(GMacroProtocolSDK.MacroComkeyBridge)
-  case endRecord(Swift.Int)
-  case calibrationFinished(type: Swift.Int, subId: Swift.Int, result: Swift.Int, param1: [Swift.Int], param2: [Swift.Int])
+  case failure(Swift::String)
+  case ota(type: GMacroProtocolSDK::GMacroOTAEventType, code: Swift::Int, progress: Swift::Int, total: Swift::Int, percent: CoreFoundation::CGFloat)
+  case testKeys([GMacroProtocolSDK::GamepadKey], j1x: Swift::Int, j1y: Swift::Int, j2x: Swift::Int, j2y: Swift::Int, l2: Swift::Int, r2: Swift::Int)
+  case configKeys([GMacroProtocolSDK::GamepadKey])
+  case testKeyboardMouse(modifierKeys: [GMacroProtocolSDK::ModifierKey], keyboardKeys: [GMacroProtocolSDK::KeyboardKey], mouseCores: [GMacroProtocolSDK::MouseCoreButton], mouseWheels: [GMacroProtocolSDK::MouseWheelButton], mouseX: Swift::Int8, mouseY: Swift::Int8, mediaKeys: [GMacroProtocolSDK::MediaKey])
+  case recordKeys(GMacroProtocolSDK::MacroComkeyBridge)
+  case endRecord(Swift::Int)
+  case calibrationFinished(type: Swift::Int, subId: Swift::Int, result: Swift::Int, param1: [Swift::Int], param2: [Swift::Int])
   case deviceConnected
-  case devKeysState([GMacroProtocolSDK.GamepadKey], j1x: Swift.Int, j1x_o: Swift.Int, j1y: Swift.Int, j1y_o: Swift.Int, j2x: Swift.Int, j2x_o: Swift.Int, j2y: Swift.Int, j2y_o: Swift.Int, l2: Swift.Int, l2_o: Swift.Int, r2: Swift.Int, r2_o: Swift.Int)
+  case devKeysState([GMacroProtocolSDK::GamepadKey], j1x: Swift::Int, j1x_o: Swift::Int, j1y: Swift::Int, j1y_o: Swift::Int, j2x: Swift::Int, j2x_o: Swift::Int, j2y: Swift::Int, j2y_o: Swift::Int, l2: Swift::Int, l2_o: Swift::Int, r2: Swift::Int, r2_o: Swift::Int)
 }
-@objc final public class GMacroProtocolSession : ObjectiveC.NSObject, @unchecked Swift.Sendable {
-  final public let sessionId: Swift.String
-  final public var onceByteLimit: Swift.Int
-  final public var onEvent: ((GMacroProtocolSDK.GMacroProtocolEvent) -> Swift.Void)?
-  public typealias OTAWriteClosure = (_ data: Foundation.Data, _ completion: (() -> Swift.Void)?) -> Swift.Void
-  final public var otaCommandWriter: GMacroProtocolSDK.GMacroProtocolSession.OTAWriteClosure?
-  final public var otaDataWriter: GMacroProtocolSDK.GMacroProtocolSession.OTAWriteClosure?
+@objc final public class GMacroProtocolSession : ObjectiveC::NSObject, @unchecked Swift::Sendable {
+  final public let sessionId: Swift::String
+  final public var onceByteLimit: Swift::Int
+  final public var onEvent: ((GMacroProtocolSDK::GMacroProtocolEvent) -> Swift::Void)?
+  public typealias OTAWriteClosure = (_ data: Foundation::Data, _ completion: (() -> Swift::Void)?) -> Swift::Void
+  final public var otaCommandWriter: GMacroProtocolSDK::GMacroProtocolSession.GMacroProtocolSDK::OTAWriteClosure?
+  final public var otaDataWriter: GMacroProtocolSDK::GMacroProtocolSession.GMacroProtocolSDK::OTAWriteClosure?
   final public func sendHeartbeat() throws
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init(sessionId: Swift.String, transport: any BluetoothKit.ByteStreamTransport, lengthPrefixedStream: Swift.Bool? = nil)
-  #endif
+  public init(sessionId: Swift::String, transport: any BluetoothKit::ByteStreamTransport, lengthPrefixedStream: Swift::Bool? = nil)
   final public func close()
   @objc deinit
 }
-extension GMacroProtocolSDK.GMacroProtocolSession : GMacroProtocolSDK.GMacroDataDelegate {
-  final public func onceByteCount() -> Swift.Int
-  final public func progress(_ progress: CoreFoundation.CGFloat)
+extension GMacroProtocolSDK::GMacroProtocolSession : GMacroProtocolSDK::GMacroDataDelegate {
+  final public func onceByteCount() -> Swift::Int
+  final public func progress(_ progress: CoreFoundation::CGFloat)
   final public func success()
-  final public func error(_ message: Swift.String)
-  final public func receiveTestKeys(_ keys: [GMacroProtocolSDK.GamepadKey], j1x: Swift.Int, j1y: Swift.Int, j2x: Swift.Int, j2y: Swift.Int, l2: Swift.Int, r2: Swift.Int)
-  final public func receiveConfigKeys(_ keys: [GMacroProtocolSDK.GamepadKey])
-  final public func receiveTestKeyboardMouse(_ modifierKeys: [GMacroProtocolSDK.ModifierKey], keyboardKeys: [GMacroProtocolSDK.KeyboardKey], mouseCores: [GMacroProtocolSDK.MouseCoreButton], mouseWheels: [GMacroProtocolSDK.MouseWheelButton], mouseX: Swift.Int8, mouseY: Swift.Int8, mediaKeys: [GMacroProtocolSDK.MediaKey])
-  final public func receiveRecordKeys(_ value: GMacroProtocolSDK.MacroComkeyBridge)
-  final public func endRecordKeys(_ code: Swift.Int)
-  final public func finishCalibration(_ type: Swift.Int, subId: Swift.Int, result: Swift.Int, param1: [Swift.Int], param2: [Swift.Int])
-  final public func devConnectState(_ state: Swift.Int)
-  final public func receiveDevKeysState(_ keys: [GMacroProtocolSDK.GamepadKey], j1x: Swift.Int, j1x_o: Swift.Int, j1y: Swift.Int, j1y_o: Swift.Int, j2x: Swift.Int, j2x_o: Swift.Int, j2y: Swift.Int, j2y_o: Swift.Int, l2: Swift.Int, l2_o: Swift.Int, r2: Swift.Int, r2_o: Swift.Int)
+  final public func error(_ message: Swift::String)
+  final public func receiveTestKeys(_ keys: [GMacroProtocolSDK::GamepadKey], j1x: Swift::Int, j1y: Swift::Int, j2x: Swift::Int, j2y: Swift::Int, l2: Swift::Int, r2: Swift::Int)
+  final public func receiveConfigKeys(_ keys: [GMacroProtocolSDK::GamepadKey])
+  final public func receiveTestKeyboardMouse(_ modifierKeys: [GMacroProtocolSDK::ModifierKey], keyboardKeys: [GMacroProtocolSDK::KeyboardKey], mouseCores: [GMacroProtocolSDK::MouseCoreButton], mouseWheels: [GMacroProtocolSDK::MouseWheelButton], mouseX: Swift::Int8, mouseY: Swift::Int8, mediaKeys: [GMacroProtocolSDK::MediaKey])
+  final public func receiveRecordKeys(_ value: GMacroProtocolSDK::MacroComkeyBridge)
+  final public func endRecordKeys(_ code: Swift::Int)
+  final public func finishCalibration(_ type: Swift::Int, subId: Swift::Int, result: Swift::Int, param1: [Swift::Int], param2: [Swift::Int])
+  final public func devConnectState(_ state: Swift::Int)
+  final public func receiveDevKeysState(_ keys: [GMacroProtocolSDK::GamepadKey], j1x: Swift::Int, j1x_o: Swift::Int, j1y: Swift::Int, j1y_o: Swift::Int, j2x: Swift::Int, j2x_o: Swift::Int, j2y: Swift::Int, j2y_o: Swift::Int, l2: Swift::Int, l2_o: Swift::Int, r2: Swift::Int, r2_o: Swift::Int)
 }
-public enum GMacroOTAEventType : Swift.String, Swift.Sendable {
+public enum GMacroOTAEventType : Swift::String, Swift::Sendable {
   case progress
   case success
   case failed
-  #if compiler(>=5.3) && $NonescapableTypes
-  public init?(rawValue: Swift.String)
-  #endif
-  public typealias RawValue = Swift.String
-  public var rawValue: Swift.String {
+  public init?(rawValue: Swift::String)
+  public typealias RawValue = Swift::String
+  public var rawValue: Swift::String {
     get
   }
 }
-extension GMacroProtocolSDK.GMacroProtocolSession {
-  final public func startOTA(data: Foundation.Data)
+extension GMacroProtocolSDK::GMacroProtocolSession {
+  final public func startOTA(data: Foundation::Data)
 }
-extension BluetoothKit.NativeAdapterRuntime {
-  #if compiler(>=5.3) && $NonescapableTypes
+extension BluetoothKit::NativeAdapterRuntime {
   @discardableResult
-  final public func attachGMacroProtocol(transportSessionId: Swift.String, onceByteLimit: Swift.Int = 20, onEvent: @escaping (GMacroProtocolSDK.GMacroProtocolEvent) -> Swift.Void) -> GMacroProtocolSDK.GMacroProtocolSession?
-  #endif
+  final public func attachGMacroProtocol(transportSessionId: Swift::String, onceByteLimit: Swift::Int = 20, onEvent: @escaping (GMacroProtocolSDK::GMacroProtocolEvent) -> Swift::Void) -> GMacroProtocolSDK::GMacroProtocolSession?
 }
-extension GMacroProtocolSDK.KeyboardKey : Swift.Equatable {}
-extension GMacroProtocolSDK.KeyboardKey : Swift.Hashable {}
-extension GMacroProtocolSDK.KeyboardKey : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.MouseKey : Swift.Equatable {}
-extension GMacroProtocolSDK.MouseKey : Swift.Hashable {}
-extension GMacroProtocolSDK.MouseKey : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.GamepadKey : Swift.Equatable {}
-extension GMacroProtocolSDK.GamepadKey : Swift.Hashable {}
-extension GMacroProtocolSDK.GamepadKey : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.MediaKey : Swift.Equatable {}
-extension GMacroProtocolSDK.MediaKey : Swift.Hashable {}
-extension GMacroProtocolSDK.MediaKey : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.LightPosition : Swift.Equatable {}
-extension GMacroProtocolSDK.LightPosition : Swift.Hashable {}
-extension GMacroProtocolSDK.LightPosition : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.MappedKeyType : Swift.Equatable {}
-extension GMacroProtocolSDK.MappedKeyType : Swift.Hashable {}
-extension GMacroProtocolSDK.MappedKeyType : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.LightMajorMode : Swift.Equatable {}
-extension GMacroProtocolSDK.LightMajorMode : Swift.Hashable {}
-extension GMacroProtocolSDK.LightMajorMode : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.LightSubMode : Swift.Equatable {}
-extension GMacroProtocolSDK.LightSubMode : Swift.Hashable {}
-extension GMacroProtocolSDK.LightSubMode : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.ModifierKey : Swift.Equatable {}
-extension GMacroProtocolSDK.ModifierKey : Swift.Hashable {}
-extension GMacroProtocolSDK.ModifierKey : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.MouseCoreButton : Swift.Equatable {}
-extension GMacroProtocolSDK.MouseCoreButton : Swift.Hashable {}
-extension GMacroProtocolSDK.MouseCoreButton : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.MouseWheelButton : Swift.Equatable {}
-extension GMacroProtocolSDK.MouseWheelButton : Swift.Hashable {}
-extension GMacroProtocolSDK.MouseWheelButton : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.OutputGraphics : Swift.Equatable {}
-extension GMacroProtocolSDK.OutputGraphics : Swift.Hashable {}
-extension GMacroProtocolSDK.OutputGraphics : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.CurveTriggerMode : Swift.Equatable {}
-extension GMacroProtocolSDK.CurveTriggerMode : Swift.Hashable {}
-extension GMacroProtocolSDK.CurveTriggerMode : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.GyroMappingType : Swift.Equatable {}
-extension GMacroProtocolSDK.GyroMappingType : Swift.Hashable {}
-extension GMacroProtocolSDK.GyroMappingType : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.VibrationPosition : Swift.Equatable {}
-extension GMacroProtocolSDK.VibrationPosition : Swift.Hashable {}
-extension GMacroProtocolSDK.VibrationPosition : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.MotionTriggerMode : Swift.Equatable {}
-extension GMacroProtocolSDK.MotionTriggerMode : Swift.Hashable {}
-extension GMacroProtocolSDK.MotionTriggerMode : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.MotionMappingMode : Swift.Equatable {}
-extension GMacroProtocolSDK.MotionMappingMode : Swift.Hashable {}
-extension GMacroProtocolSDK.MotionMappingMode : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.GyroAxis : Swift.Equatable {}
-extension GMacroProtocolSDK.GyroAxis : Swift.Hashable {}
-extension GMacroProtocolSDK.GyroAxis : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.MappingType : Swift.Equatable {}
-extension GMacroProtocolSDK.MappingType : Swift.Hashable {}
-extension GMacroProtocolSDK.MappingType : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.CycleMode : Swift.Equatable {}
-extension GMacroProtocolSDK.CycleMode : Swift.Hashable {}
-extension GMacroProtocolSDK.CycleMode : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.TurboMode : Swift.Equatable {}
-extension GMacroProtocolSDK.TurboMode : Swift.Hashable {}
-extension GMacroProtocolSDK.TurboMode : Swift.RawRepresentable {}
-extension GMacroProtocolSDK.GMacroOTAEventType : Swift.Equatable {}
-extension GMacroProtocolSDK.GMacroOTAEventType : Swift.Hashable {}
-extension GMacroProtocolSDK.GMacroOTAEventType : Swift.RawRepresentable {}
+extension GMacroProtocolSDK::KeyboardKey : Swift::Equatable {}
+extension GMacroProtocolSDK::KeyboardKey : Swift::Hashable {}
+extension GMacroProtocolSDK::KeyboardKey : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::MouseKey : Swift::Equatable {}
+extension GMacroProtocolSDK::MouseKey : Swift::Hashable {}
+extension GMacroProtocolSDK::MouseKey : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::GamepadKey : Swift::Equatable {}
+extension GMacroProtocolSDK::GamepadKey : Swift::Hashable {}
+extension GMacroProtocolSDK::GamepadKey : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::MediaKey : Swift::Equatable {}
+extension GMacroProtocolSDK::MediaKey : Swift::Hashable {}
+extension GMacroProtocolSDK::MediaKey : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::LightPosition : Swift::Equatable {}
+extension GMacroProtocolSDK::LightPosition : Swift::Hashable {}
+extension GMacroProtocolSDK::LightPosition : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::MappedKeyType : Swift::Equatable {}
+extension GMacroProtocolSDK::MappedKeyType : Swift::Hashable {}
+extension GMacroProtocolSDK::MappedKeyType : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::LightMajorMode : Swift::Equatable {}
+extension GMacroProtocolSDK::LightMajorMode : Swift::Hashable {}
+extension GMacroProtocolSDK::LightMajorMode : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::LightSubMode : Swift::Equatable {}
+extension GMacroProtocolSDK::LightSubMode : Swift::Hashable {}
+extension GMacroProtocolSDK::LightSubMode : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::ModifierKey : Swift::Equatable {}
+extension GMacroProtocolSDK::ModifierKey : Swift::Hashable {}
+extension GMacroProtocolSDK::ModifierKey : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::MouseCoreButton : Swift::Equatable {}
+extension GMacroProtocolSDK::MouseCoreButton : Swift::Hashable {}
+extension GMacroProtocolSDK::MouseCoreButton : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::MouseWheelButton : Swift::Equatable {}
+extension GMacroProtocolSDK::MouseWheelButton : Swift::Hashable {}
+extension GMacroProtocolSDK::MouseWheelButton : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::OutputGraphics : Swift::Equatable {}
+extension GMacroProtocolSDK::OutputGraphics : Swift::Hashable {}
+extension GMacroProtocolSDK::OutputGraphics : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::CurveTriggerMode : Swift::Equatable {}
+extension GMacroProtocolSDK::CurveTriggerMode : Swift::Hashable {}
+extension GMacroProtocolSDK::CurveTriggerMode : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::GyroMappingType : Swift::Equatable {}
+extension GMacroProtocolSDK::GyroMappingType : Swift::Hashable {}
+extension GMacroProtocolSDK::GyroMappingType : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::VibrationPosition : Swift::Equatable {}
+extension GMacroProtocolSDK::VibrationPosition : Swift::Hashable {}
+extension GMacroProtocolSDK::VibrationPosition : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::MotionTriggerMode : Swift::Equatable {}
+extension GMacroProtocolSDK::MotionTriggerMode : Swift::Hashable {}
+extension GMacroProtocolSDK::MotionTriggerMode : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::MotionMappingMode : Swift::Equatable {}
+extension GMacroProtocolSDK::MotionMappingMode : Swift::Hashable {}
+extension GMacroProtocolSDK::MotionMappingMode : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::GyroAxis : Swift::Equatable {}
+extension GMacroProtocolSDK::GyroAxis : Swift::Hashable {}
+extension GMacroProtocolSDK::GyroAxis : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::MappingType : Swift::Equatable {}
+extension GMacroProtocolSDK::MappingType : Swift::Hashable {}
+extension GMacroProtocolSDK::MappingType : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::CycleMode : Swift::Equatable {}
+extension GMacroProtocolSDK::CycleMode : Swift::Hashable {}
+extension GMacroProtocolSDK::CycleMode : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::TurboMode : Swift::Equatable {}
+extension GMacroProtocolSDK::TurboMode : Swift::Hashable {}
+extension GMacroProtocolSDK::TurboMode : Swift::RawRepresentable {}
+extension GMacroProtocolSDK::GMacroOTAEventType : Swift::Equatable {}
+extension GMacroProtocolSDK::GMacroOTAEventType : Swift::Hashable {}
+extension GMacroProtocolSDK::GMacroOTAEventType : Swift::RawRepresentable {}
