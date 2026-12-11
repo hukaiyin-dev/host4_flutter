@@ -60,7 +60,7 @@
  }
  
  - (void)applicationWillResignActive:(UIApplication *)application
-@@ -909,6 +922,126 @@
+@@ -909,6 +922,128 @@
  
  @end
  
@@ -103,8 +103,10 @@
 +      return;
 +   rarch_stop_draw_observer();
 +   retroarch_main_quit();
++   main_exit(NULL);
++   runloop_state_get_ptr()->flags &=
++         ~(RUNLOOP_FLAG_SHUTDOWN_INITIATED | RUNLOOP_FLAG_CORE_SHUTDOWN_INITIATED);
 +   [[CocoaView get].view removeFromSuperview];
-+   runloop_system_info_free();
 +   ra_embed_clear_buttons();
 +   embedded_instance = nil;
 +   apple_platform = nil;

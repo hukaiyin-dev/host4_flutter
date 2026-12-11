@@ -8,6 +8,7 @@ class Host4LibretroController {
 
   static const MethodChannel _channel = MethodChannel('host4_flutter_libretro');
   bool _disposed = false;
+  Future<void>? _stopFuture;
   bool _analogFromDpad = false;
   final List<Set<String>> _heldDirections = List<Set<String>>.generate(
     4,
@@ -88,7 +89,7 @@ class Host4LibretroController {
   }
 
   Future<void> restart() async => _invoke<bool>('restart');
-  Future<void> exit() async => _invoke<bool>('stop');
+  Future<void> exit() => _stopFuture ??= _invoke<bool>('stop');
   Future<void> setRate(double rate) async =>
       _invoke<bool>('setRate', {'rate': rate});
   Future<String> saveState() async => await _invoke<String>('saveState') ?? '';
@@ -102,7 +103,7 @@ class Host4LibretroController {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    unawaited(_invoke<bool>('stop'));
+    unawaited(exit());
   }
 }
 
