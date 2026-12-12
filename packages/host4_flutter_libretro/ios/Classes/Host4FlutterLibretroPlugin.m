@@ -4,7 +4,7 @@
 #import <dlfcn.h>
 #import "Libretro/libretro.h"
 
-typedef UIView *(*RAEmbedStart)(const char *, const char *, const char *, NSData *);
+typedef UIView *(*RAEmbedStart)(const char *, const char *, const char *, NSData *, UIView *);
 typedef void (*RAEmbedStop)(void);
 typedef void (*RAEmbedButton)(unsigned, unsigned, bool);
 typedef void (*RAEmbedAxis)(unsigned, unsigned, int16_t, int16_t);
@@ -207,7 +207,8 @@ static int Host4LibretroButtonId(NSString *button);
     RAEmbedStart start = (RAEmbedStart)dlsym(self.raLibrary, "ra_embed_start");
     NSLog(@"[LibretroDiag] ios_ra_symbols start=%p library=%p", start, self.raLibrary);
     self.raGameView = start ? start(core.fileSystemRepresentation, rom.fileSystemRepresentation,
-                                    self.raConfigPath.fileSystemRepresentation, sram) : nil;
+                                    self.raConfigPath.fileSystemRepresentation, sram,
+                                    self.platformView.view) : nil;
     if (!self.raGameView) {
       [files removeItemAtPath:self.raConfigPath error:nil];
       self.raConfigPath = nil;
