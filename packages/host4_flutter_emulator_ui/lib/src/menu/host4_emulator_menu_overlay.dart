@@ -574,29 +574,28 @@ class _MenuButton extends StatelessWidget {
                             borderRadius: BorderRadius.circular(cardRadius),
                           ),
                           child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: (compact ? 8 : 12) * scale,
-                              vertical: (compact ? 4 : 8) * scale,
+                            padding: EdgeInsets.fromLTRB(
+                              (compact ? 18 : 20) * scale,
+                              (compact ? 4 : 8) * scale,
+                              12 * scale,
+                              (compact ? 4 : 8) * scale,
                             ),
-                            child: Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: <Widget>[
-                                  icon,
-                                  SizedBox(width: (compact ? 4 : 6) * scale),
-                                  Flexible(
-                                    child: _MenuButtonText(
-                                      item: item,
-                                      action: action,
-                                      speed: speed,
-                                      scale: scale,
-                                      titleColor: titleColor,
-                                      subtitleColor: subtitleColor,
-                                    ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: <Widget>[
+                                icon,
+                                SizedBox(width: (compact ? 12 : 14) * scale),
+                                Expanded(
+                                  child: _MenuButtonText(
+                                    item: item,
+                                    action: action,
+                                    speed: speed,
+                                    scale: scale,
+                                    titleColor: titleColor,
+                                    subtitleColor: subtitleColor,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

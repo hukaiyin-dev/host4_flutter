@@ -43,59 +43,72 @@ class _Host4EmulatorKeyLocatorOverlayState
     return Material(
       key: const ValueKey<String>('key_locate.guidance_overlay'),
       color: const Color(0xCC121A29),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final landscape = constraints.maxWidth > constraints.maxHeight;
-          final designSize = landscape
-              ? const Size(844, 390)
-              : const Size(390, 844);
-          final heightScale = constraints.maxHeight / designSize.height;
-          final imageSize = landscape
-              ? const Size(432, 148)
-              : const Size(336, 211);
-          final imageScale = math.min(
-            heightScale,
-            (constraints.maxWidth - 32) / imageSize.width,
-          );
-          return Semantics(
-            container: true,
-            explicitChildNodes: true,
-            child: Stack(
-              children: <Widget>[
-                Positioned(
-                  top: (landscape ? 48 : 73) * heightScale,
-                  left: 0,
-                  right: 0,
-                  child: _LocatorHeader(landscape: landscape),
-                ),
-                Positioned(
-                  top: (landscape ? 120 : 138) * heightScale,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Image.asset(
-                      landscape
-                          ? 'assets/key_locator/instruction_landscape.png'
-                          : 'assets/key_locator/instruction_portrait.png',
-                      package: 'host4_flutter_emulator_ui',
-                      width: imageSize.width * imageScale,
-                      height: imageSize.height * imageScale,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                    ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _dismiss,
+        child: _buildGuidanceContent(context),
+      ),
+    );
+  }
+
+  void _dismiss() {
+    _timer?.cancel();
+    if (mounted && _visible) setState(() => _visible = false);
+  }
+
+  Widget _buildGuidanceContent(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final landscape = constraints.maxWidth > constraints.maxHeight;
+        final designSize = landscape
+            ? const Size(844, 390)
+            : const Size(390, 844);
+        final heightScale = constraints.maxHeight / designSize.height;
+        final imageSize = landscape
+            ? const Size(432, 148)
+            : const Size(336, 211);
+        final imageScale = math.min(
+          heightScale,
+          (constraints.maxWidth - 32) / imageSize.width,
+        );
+        return Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: Stack(
+            children: <Widget>[
+              Positioned(
+                top: (landscape ? 48 : 73) * heightScale,
+                left: 0,
+                right: 0,
+                child: _LocatorHeader(landscape: landscape),
+              ),
+              Positioned(
+                top: (landscape ? 120 : 138) * heightScale,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Image.asset(
+                    landscape
+                        ? 'assets/key_locator/instruction_landscape.png'
+                        : 'assets/key_locator/instruction_portrait.png',
+                    package: 'host4_flutter_emulator_ui',
+                    width: imageSize.width * imageScale,
+                    height: imageSize.height * imageScale,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
                   ),
                 ),
-                Positioned(
-                  top: (landscape ? 276 : 363) * heightScale,
-                  left: 0,
-                  right: 0,
-                  child: _LocatorFooter(landscape: landscape),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+              ),
+              Positioned(
+                top: (landscape ? 276 : 363) * heightScale,
+                left: 0,
+                right: 0,
+                child: _LocatorFooter(landscape: landscape),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
