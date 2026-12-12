@@ -10,9 +10,9 @@ void main() {
 
     expect(
       firmware.assetPath,
-      'packages/host4_flutter_gmacro_demo_ui/assets/ota/OTA_GDF-G560637_46D4_V1.0_260510a.bin',
+      'packages/host4_flutter_gmacro_demo_ui/assets/ota/OTA_GDF-G562152_6A74_V1.0_261211A.bin',
     );
-    expect(firmware.fileName, 'OTA_GDF-G560637_46D4_V1.0_260510a.bin');
+    expect(firmware.fileName, 'OTA_GDF-G562152_6A74_V1.0_261211A.bin');
   });
 
   test('selects MFi bundled OTA firmware for MFi transport', () {

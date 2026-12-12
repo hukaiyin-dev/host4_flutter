@@ -8,10 +8,10 @@ void main() {
       TransportKind.ble,
     );
 
-    expect(firmware.fileName, contains('GDF-G560637'));
+    expect(firmware.fileName, contains('GDF-G562152'));
     expect(
       firmware.assetPath,
-      'packages/host4_flutter_gmacro_demo_ui/assets/ota/OTA_GDF-G560637_46D4_V1.0_260510a.bin',
+      'packages/host4_flutter_gmacro_demo_ui/assets/ota/OTA_GDF-G562152_6A74_V1.0_261211A.bin',
     );
   });
 
