@@ -4,6 +4,8 @@
 
 补丁增加无独立窗口的启动入口、游戏视图、按键与摇杆轴注入、暂停/恢复、重置、即时存档和 SRAM 接口，并将 iOS 目标构建为动态库、移除 Widget 构建依赖。Host4 生成临时 RA 配置，将 Pantas 准备的 BIOS 与存档目录传入运行时；Pantas 仍负责 core、ROM 准备和游戏页面。嵌入运行时不进入 RetroArch 菜单，但二进制尚未裁掉全部菜单源码。
 
+NDS 触笔使用嵌入入口 `ra_embed_set_pointer(UIView *source, CGPoint location, bool pressed)`。宿主在主线程传入源视图和该视图中的 UIKit 点坐标；Runtime 转换到实际渲染视图的像素坐标，由 RetroArch 的 Cocoa 输入驱动向核心提供 libretro 指针状态。松开或取消、失去前台、暂停和退出时清除触点。升级框架时需验证下屏边缘、拖动、暂停恢复与退出重进。
+
 在 Host4 仓库根目录执行以下命令即可重建，不需要依赖某台机器的临时源码目录：
 
 ```sh

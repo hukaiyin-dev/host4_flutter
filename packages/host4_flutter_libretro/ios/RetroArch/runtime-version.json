@@ -4,5 +4,5 @@
   "build_script": "scripts/build-runtime.sh",
   "platform": "ios-arm64",
   "minimum_ios": "15.0",
-  "runtime_sha256": "ad3239372db199c0f6fdaa779f9a3928678d5385baff44eff6105c2fe67707d6"
+  "runtime_sha256": "98633ecf21e9acb8ed713ff82fd33cdc99806097a142414d5192d4c77b365300"
 }

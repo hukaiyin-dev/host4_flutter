@@ -44,6 +44,7 @@ DYLIB="$DERIVED_DATA/Build/Products/Release-iphoneos/RetroArch.app/RetroArch"
 STAGE="$BUILD_ROOT/RetroArchRuntime.framework"
 rm -rf "$STAGE" "$OUTPUT_DIR"
 mkdir -p "$STAGE/Headers" "$STAGE/Modules"
+cp "$(dirname "$PATCH_FILE")/RAEmbed.h" "$STAGE/Headers/"
 cp "$DYLIB" "$STAGE/RetroArchRuntime"
 install_name_tool -id '@rpath/RetroArchRuntime.framework/RetroArchRuntime' "$STAGE/RetroArchRuntime"
 cat > "$STAGE/Info.plist" <<'PLIST'

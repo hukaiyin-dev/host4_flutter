@@ -7,6 +7,7 @@ void ra_embed_stop(void);
 void ra_embed_set_button(unsigned port, unsigned id, bool down);
 void ra_embed_set_axis(unsigned port, unsigned stick, int16_t x, int16_t y);
 double ra_embed_aspect_ratio(void);
+void ra_embed_set_pointer(UIView *source, CGPoint location, bool pressed);
 void ra_embed_pause(void);
 void ra_embed_resume(void);
 void ra_embed_reset(void);

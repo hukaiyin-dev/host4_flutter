@@ -15,6 +15,52 @@ typedef BOOL (*RAEmbedLoad)(NSData *);
 
 static int Host4LibretroButtonId(NSString *button);
 
+typedef void (*RAEmbedPointer)(UIView *, CGPoint, bool);
+
+@interface Host4StylusView : UIView
+@property(nonatomic, assign) RAEmbedPointer sendPointer;
+- (void)releasePointer;
+@end
+
+@implementation Host4StylusView {
+  UITouch *_activeTouch;
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+  if (_activeTouch || !self.sendPointer) return;
+  _activeTouch = touches.anyObject;
+  self.sendPointer(self, [_activeTouch locationInView:self], true);
+}
+
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+  if (_activeTouch && [touches containsObject:_activeTouch])
+    self.sendPointer(self, [_activeTouch locationInView:self], true);
+}
+
+- (void)didMoveToWindow {
+  [super didMoveToWindow];
+  if (!self.window) [self releasePointer];
+}
+
+- (void)applicationWillResignActive:(NSNotification *)notification {
+  [self releasePointer];
+}
+
+- (void)releasePointer {
+  if (!_activeTouch) return;
+  _activeTouch = nil;
+  self.sendPointer(self, CGPointZero, false);
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+  if (_activeTouch && [touches containsObject:_activeTouch]) [self releasePointer];
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+  [self touchesEnded:touches withEvent:event];
+}
+@end
+
 @interface Host4RetroArchPlatformView : NSObject <FlutterPlatformView>
 - (instancetype)initWithFrame:(CGRect)frame
                 viewIdentifier:(int64_t)viewId
@@ -72,6 +118,7 @@ static int Host4LibretroButtonId(NSString *button);
 @property(nonatomic, weak) Host4RetroArchPlatformView *platformView;
 @property(nonatomic, strong) NSString *raConfigPath;
 @property(nonatomic, assign) NSUInteger raGeneration;
+@property(nonatomic, strong) Host4StylusView *stylus;
 @end
 
 @implementation Host4FlutterLibretroPlugin
@@ -198,7 +245,26 @@ static int Host4LibretroButtonId(NSString *button);
         escape(system), escape(save), escape(save)];
     self.raConfigPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
         [NSString stringWithFormat:@"pantas-retroarch-%@.cfg", NSUUID.UUID.UUIDString]];
+    BOOL usesStylus = [coreName isEqualToString:@"desmume_libretro_ios"];
+#if DEBUG
+    if ([coreName isEqualToString:@"flycast_libretro"]) {
+      NSString *documents = [files URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject.path;
+      NSString *logDir = [documents stringByAppendingPathComponent:@"LibretroDiagnostics/Flycast"];
+      config = [config stringByAppendingFormat:@"log_verbosity = \"true\"\nlog_to_file = \"true\"\nfrontend_log_level = \"0\"\nlibretro_log_level = \"0\"\nlog_dir = \"%@\"\n", escape(logDir)];
+      NSLog(@"[LibretroDiag] Flycast runtime logs: %@", logDir);
+    }
+#endif
+    NSString *optionsPath = [self.raConfigPath stringByAppendingPathExtension:@"opt"];
+    if (usesStylus) {
+      NSString *options = @"desmume_pointer_mouse = \"enabled\"\ndesmume_pointer_type = \"touch\"\n";
+      if (![options writeToFile:optionsPath atomically:YES encoding:NSUTF8StringEncoding error:error]) {
+        self.raConfigPath = nil;
+        return nil;
+      }
+      config = [config stringByAppendingFormat:@"core_options_path = \"%@\"\ngame_specific_options = \"false\"\n", escape(optionsPath)];
+    }
     if (![config writeToFile:self.raConfigPath atomically:YES encoding:NSUTF8StringEncoding error:error]) {
+      if (usesStylus) [files removeItemAtPath:optionsPath error:nil];
       self.raConfigPath = nil;
       return nil;
     }
@@ -209,12 +275,27 @@ static int Host4LibretroButtonId(NSString *button);
     self.raGameView = start ? start(core.fileSystemRepresentation, rom.fileSystemRepresentation,
                                     self.raConfigPath.fileSystemRepresentation, sram) : nil;
     if (!self.raGameView) {
+      if (usesStylus) [files removeItemAtPath:optionsPath error:nil];
       [files removeItemAtPath:self.raConfigPath error:nil];
       self.raConfigPath = nil;
       *error = [self error:@"RetroArch could not start this game"];
       return nil;
     }
     [self.platformView attachGameView:self.raGameView];
+    if (usesStylus) {
+      Host4StylusView *stylus = [[Host4StylusView alloc] initWithFrame:self.raGameView.bounds];
+      stylus.sendPointer = (RAEmbedPointer)dlsym(self.raLibrary, "ra_embed_set_pointer");
+      if (!stylus.sendPointer) {
+        [self stopRetroArchSession];
+        *error = [self error:@"RetroArch touch input unavailable"];
+        return nil;
+      }
+      stylus.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+      [[NSNotificationCenter defaultCenter] addObserver:stylus selector:@selector(applicationWillResignActive:)
+          name:UIApplicationWillResignActiveNotification object:nil];
+      [self.raGameView addSubview:stylus];
+      self.stylus = stylus;
+    }
     NSLog(@"[LibretroDiag] ios_ra_launch_ready generation=%lu gameView=%p platformView=%p",
           (unsigned long)self.raGeneration, self.raGameView, self.platformView);
     return @YES;
@@ -259,6 +340,7 @@ static int Host4LibretroButtonId(NSString *button);
   }
   if ([method isEqualToString:@"pause"] || [method isEqualToString:@"resume"] ||
       [method isEqualToString:@"restart"]) {
+    [self.stylus releasePointer];
     const char *symbol = [method isEqualToString:@"pause"] ? "ra_embed_pause" :
         [method isEqualToString:@"resume"] ? "ra_embed_resume" : "ra_embed_reset";
     RAEmbedVoid action = (RAEmbedVoid)dlsym(self.raLibrary, symbol);
@@ -297,6 +379,13 @@ static int Host4LibretroButtonId(NSString *button);
 - (void)stopRetroArchSession {
   UIView *gameView = self.raGameView;
   if (!gameView && !self.raConfigPath) return;
+  if (self.stylus) {
+    [self.stylus releasePointer];
+    [[NSNotificationCenter defaultCenter] removeObserver:self.stylus];
+    self.stylus.sendPointer = NULL;
+    [self.stylus removeFromSuperview];
+    self.stylus = nil;
+  }
   [self.platformView detachGameView:gameView];
   RAEmbedStop stop = (RAEmbedStop)dlsym(self.raLibrary, "ra_embed_stop");
   if (stop) stop();
@@ -308,7 +397,10 @@ static int Host4LibretroButtonId(NSString *button);
   // cleanup and this is deliberately kept as a defensive host-side barrier.
   [gameView.subviews makeObjectsPerformSelector:@selector(removeFromSuperview)];
   self.raGameView = nil;
-  if (self.raConfigPath) [NSFileManager.defaultManager removeItemAtPath:self.raConfigPath error:nil];
+  if (self.raConfigPath) {
+    [NSFileManager.defaultManager removeItemAtPath:[self.raConfigPath stringByAppendingPathExtension:@"opt"] error:nil];
+    [NSFileManager.defaultManager removeItemAtPath:self.raConfigPath error:nil];
+  }
   self.raConfigPath = nil;
 }
 

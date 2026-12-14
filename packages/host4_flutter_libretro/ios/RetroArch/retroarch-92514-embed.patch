@@ -219,16 +219,34 @@ index e867c6fb..f256b32f 100644
  }
  
  - (void)applicationWillResignActive:(UIApplication *)application
-@@ -1783,6 +1794,146 @@ - (void)dealloc
+@@ -1783,6 +1794,171 @@ - (void)dealloc
  
  @end
  
++void ra_embed_set_pointer(UIView *source, CGPoint location, bool pressed)
++{
++   if (!embedded_instance || ra_embed_stopping)
++      return;
++   cocoa_input_touches_begin();
++   if (!pressed || !source.window)
++      return;
++   UIView *render = [apple_platform renderView];
++   if (!render || render.window != source.window)
++      return;
++   CGPoint point = [source convertPoint:location toView:render];
++   CGFloat x = point.x * render.contentScaleFactor;
++   CGFloat y = point.y * render.contentScaleFactor;
++   if (isfinite(x) && isfinite(y) && x >= INT16_MIN && x <= INT16_MAX &&
++         y >= INT16_MIN && y <= INT16_MAX)
++      cocoa_input_touch_add((int16_t)x, (int16_t)y);
++}
++
 +UIView *ra_embed_start(const char *core, const char *rom, const char *config, NSData *sram)
 +{
 +   if (embedded_instance || !core || !rom || !config)
 +      return nil;
 +   embedded_instance = [RetroArch_iOS new];
-+   ra_embed_stopping = false;
++   ra_embed_stopping = true;
 +   ra_embed_active = true;
 +   apple_platform = embedded_instance;
 +   UIView *view = [CocoaView get].view;
@@ -242,8 +260,11 @@ index e867c6fb..f256b32f 100644
 +   runloop->flags &= ~(RUNLOOP_FLAG_SHUTDOWN_INITIATED
 +         | RUNLOOP_FLAG_CORE_SHUTDOWN_INITIATED
 +         | RUNLOOP_FLAG_PAUSED);
-+   if (rarch_main(6, arguments, NULL) != 0)
++   if (rarch_main(6, arguments, NULL) != 0 ||
++       runloop->current_core_type != CORE_TYPE_PLAIN ||
++       !(runloop->current_core.flags & RETRO_CORE_FLAG_GAME_LOADED))
 +   {
++      rarch_stop_draw_observer();
 +      main_exit(NULL);
 +      runloop_system_info_free();
 +      ra_embed_active = false;
@@ -257,6 +278,8 @@ index e867c6fb..f256b32f 100644
 +      if (core_get_memory(&memory) && memory.data && memory.size == sram.length)
 +         memcpy(memory.data, sram.bytes, memory.size);
 +   }
++   cocoa_input_touches_reset();
++   ra_embed_stopping = false;
 +   rarch_start_draw_observer();
 +   return view;
 +}
@@ -266,6 +289,7 @@ index e867c6fb..f256b32f 100644
 +   if (!embedded_instance)
 +      return;
 +   ra_embed_stopping = true;
++   cocoa_input_touches_reset();
 +   rarch_stop_draw_observer();
 +   retroarch_main_quit();
 +   /* The embedded iOS entry point performs initialization and returns before
@@ -288,6 +312,7 @@ index e867c6fb..f256b32f 100644
 +   if (!embedded_instance)
 +      return;
 +   ra_embed_stopping = true;
++   cocoa_input_touches_reset();
 +   rarch_stop_draw_observer();
 +   main_exit(NULL);
 +   ra_embed_clear_buttons();
