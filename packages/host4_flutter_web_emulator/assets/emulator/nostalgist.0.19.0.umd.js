@@ -2282,10 +2282,10 @@
         return key.toUpperCase();
       }
       if (length === 4 && key.startsWith("num")) {
-        return `Numpad${key.at(-1)}`;
+        return `Digit${key.at(-1)}`;
       }
       if (length === 7 && key.startsWith("keypad")) {
-        return `Digit${key.at(-1)}`;
+        return `Numpad${key.at(-1)}`;
       }
       return keyboardCodeMap[key] || "";
     }
