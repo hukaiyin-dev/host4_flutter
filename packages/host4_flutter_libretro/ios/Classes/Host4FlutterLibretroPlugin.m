@@ -4,14 +4,23 @@
 #import <dlfcn.h>
 #import "Libretro/libretro.h"
 
-typedef UIView *(*RAEmbedStart)(const char *, const char *, const char *, NSData *, UIView *);
+typedef UIView *(*RAEmbedStart)(const char *, const char *, const char *, NSData *);
 typedef void (*RAEmbedStop)(void);
 typedef void (*RAEmbedButton)(unsigned, unsigned, bool);
 typedef void (*RAEmbedAxis)(unsigned, unsigned, int16_t, int16_t);
 typedef void (*RAEmbedVoid)(void);
 typedef void (*RAEmbedRate)(double);
 typedef NSData *(*RAEmbedSave)(void);
-typedef BOOL (*RAEmbedLoad)(NSData *);
+// Match RetroArch's retro_ctx_serialize_info_t. The embedded file-based
+// save API can return before its asynchronous write has completed.
+typedef struct {
+  const void *data_const;
+  void *data;
+  size_t size;
+} RAStateInfo;
+typedef size_t (*RAStateSize)(void);
+typedef bool (*RAStateSave)(RAStateInfo *);
+typedef bool (*RAStateLoad)(const void *, size_t);
 
 static int Host4LibretroButtonId(NSString *button);
 
@@ -196,6 +205,30 @@ static int Host4LibretroButtonId(NSString *button);
          "input_player1_r3_btn = \"15\"\n"
          "input_player1_joypad_index = \"0\"\n",
         escape(system), escape(save), escape(save)];
+    NSString *options = nil;
+    if ([coreName isEqualToString:@"azahar_libretro"]) {
+      options = @"citra_use_fastinterp = \"disabled\"\n"
+                 "citra_graphics_api = \"Software\"\n";
+    } else if ([coreName isEqualToString:@"parallel_dc_libretro_ios"] &&
+               [@[@"cdi", @"zip", @"7z"] containsObject:rom.pathExtension.lowercaseString]) {
+      // Use REIOS for CDI and NAOMI archives. The core still loads the
+      // required hardware BIOS when it detects an Atomiswave cartridge.
+      options = @"reicast_use_real_bios = \"disabled\"\n";
+    } else if ([coreName isEqualToString:@"geolith_libretro_ios"]) {
+      options = @"geolith_system_type = \"mvs\"\n";
+    } else if ([coreName isEqualToString:@"pcsx2_libretro_ios"]) {
+      options = @"pcsx2_ee_cpu = \"Interpreter\"\n"
+                 "pcsx2_renderer = \"Software (SW)\"\n";
+    } else if ([coreName isEqualToString:@"dolphin_libretro_ios"]) {
+      options = @"dolphin_cpu_core = \"4\"\n"
+                 "dolphin_fastmem = \"disabled\"\n"
+                 "dolphin_dsp_jit = \"disabled\"\n";
+    }
+    if (options) {
+      NSString *path = [system stringByAppendingPathComponent:@"pantas-core-options.cfg"];
+      if (![options writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:error]) return nil;
+      config = [config stringByAppendingFormat:@"global_core_options = \"true\"\ncore_options_path = \"%@\"\n", escape(path)];
+    }
     self.raConfigPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
         [NSString stringWithFormat:@"pantas-retroarch-%@.cfg", NSUUID.UUID.UUIDString]];
     if (![config writeToFile:self.raConfigPath atomically:YES encoding:NSUTF8StringEncoding error:error]) {
@@ -207,8 +240,7 @@ static int Host4LibretroButtonId(NSString *button);
     RAEmbedStart start = (RAEmbedStart)dlsym(self.raLibrary, "ra_embed_start");
     NSLog(@"[LibretroDiag] ios_ra_symbols start=%p library=%p", start, self.raLibrary);
     self.raGameView = start ? start(core.fileSystemRepresentation, rom.fileSystemRepresentation,
-                                    self.raConfigPath.fileSystemRepresentation, sram,
-                                    self.platformView.view) : nil;
+                                    self.raConfigPath.fileSystemRepresentation, sram) : nil;
     if (!self.raGameView) {
       [files removeItemAtPath:self.raConfigPath error:nil];
       self.raConfigPath = nil;
@@ -271,21 +303,33 @@ static int Host4LibretroButtonId(NSString *button);
     if (setRate) setRate(MAX(1.0, MIN(4.0, [arguments[@"rate"] doubleValue])));
     return @YES;
   }
-  if ([method isEqualToString:@"saveState"] || [method isEqualToString:@"saveSram"]) {
-    const char *symbol = [method isEqualToString:@"saveState"] ? "ra_embed_save_state" : "ra_embed_save_sram";
-    RAEmbedSave save = (RAEmbedSave)dlsym(self.raLibrary, symbol);
+  if ([method isEqualToString:@"saveSram"]) {
+    RAEmbedSave save = (RAEmbedSave)dlsym(self.raLibrary, "ra_embed_save_sram");
     NSData *data = save ? save() : nil;
-    if (!data && [method isEqualToString:@"saveState"]) {
+    return [data base64EncodedStringWithOptions:0] ?: @"";
+  }
+  if ([method isEqualToString:@"saveState"]) {
+    RAStateSize size = (RAStateSize)dlsym(self.raLibrary, "core_serialize_size");
+    RAStateSave save = (RAStateSave)dlsym(self.raLibrary, "core_serialize");
+    size_t length = size ? size() : 0;
+    if (!length || !save) {
       *error = [self error:@"Core does not support save states"];
       return nil;
     }
-    return [data base64EncodedStringWithOptions:0] ?: @"";
+    NSMutableData *data = [NSMutableData dataWithLength:length];
+    RAStateInfo info = {.data = data.mutableBytes, .size = length};
+    if (!info.data || !save(&info)) {
+      *error = [self error:@"Failed to save state"];
+      return nil;
+    }
+    return [data base64EncodedStringWithOptions:0];
   }
   if ([method isEqualToString:@"loadState"]) {
     NSData *data = [arguments[@"state"] isKindOfClass:NSString.class]
         ? [[NSData alloc] initWithBase64EncodedString:arguments[@"state"] options:0] : nil;
-    RAEmbedLoad load = (RAEmbedLoad)dlsym(self.raLibrary, "ra_embed_load_state");
-    if (!data || !load || !load(data)) {
+    // RetroArch accepts both raw core data and its eight-byte RASTATE header.
+    RAStateLoad load = (RAStateLoad)dlsym(self.raLibrary, "content_deserialize_state");
+    if (data.length < 8 || !load || !load(data.bytes, data.length)) {
       *error = [self error:@"Failed to load state"];
       return nil;
     }
