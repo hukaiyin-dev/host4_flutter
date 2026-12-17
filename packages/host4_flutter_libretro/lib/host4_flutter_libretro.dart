@@ -64,6 +64,7 @@ class Host4LibretroController {
   }
 
   Future<void> _start({
+    bool? acceptsTouch,
     required String core,
     required String romPath,
     required String systemPath,
@@ -85,6 +86,7 @@ class Host4LibretroController {
     _stopFuture = null;
     final launch = _channel.invokeMethod<Object?>('launch', {
       'core': core,
+      if (_viewScoped && acceptsTouch != null) 'acceptsTouch': acceptsTouch,
       'romPath': romPath,
       'systemPath': systemPath,
       'savePath': savePath,
@@ -246,6 +248,7 @@ class Host4LibretroController {
 class Host4LibretroView extends StatefulWidget {
   const Host4LibretroView({
     required this.core,
+    this.acceptsTouch,
     required this.romPath,
     required this.systemPath,
     required this.savePath,
@@ -257,6 +260,7 @@ class Host4LibretroView extends StatefulWidget {
   });
 
   final String core;
+  final bool? acceptsTouch;
   final String romPath;
   final String systemPath;
   final String savePath;
@@ -284,6 +288,7 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
     try {
       await controller._start(
         core: widget.core,
+        acceptsTouch: widget.acceptsTouch,
         romPath: widget.romPath,
         systemPath: widget.systemPath,
         savePath: widget.savePath,
@@ -305,7 +310,7 @@ class _Host4LibretroViewState extends State<Host4LibretroView> {
 
   @override
   Widget build(BuildContext context) => Host4GameSurface(
-    acceptsTouch: host4CoreUsesTouchInput(widget.core),
+    acceptsTouch: widget.acceptsTouch ?? host4CoreUsesTouchInput(widget.core),
     onCreated: _launch,
   );
 

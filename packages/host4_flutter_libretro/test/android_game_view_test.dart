@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,8 +54,12 @@ void main() {
     ) async {
       if (call.method == 'create') {
         final args = call.arguments as Map;
-        expect(args['viewType'], 'host4_flutter_libretro/game_surface');
-        expect(args['hybrid'], true);
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          expect(args['viewType'], 'host4_flutter_libretro/retroarch');
+        } else {
+          expect(args['viewType'], 'host4_flutter_libretro/game_surface');
+          expect(args['hybridFallback'], true);
+        }
         final session = _AndroidSession(args['id'] as int);
         sessions.add(session);
         messenger.setMockMethodCallHandler(session.channel, session.handle);
@@ -63,13 +68,19 @@ void main() {
     });
   });
 
-  Future<void> show(WidgetTester tester, String rom) async {
+  Future<void> show(
+    WidgetTester tester,
+    String rom, {
+    String core = 'fceumm',
+    bool? acceptsTouch,
+  }) async {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
         child: Host4LibretroView(
           key: ValueKey(rom),
-          core: 'fceumm',
+          core: core,
+          acceptsTouch: acceptsTouch,
           romPath: '/games/$rom',
           systemPath: '/system',
           savePath: '/save',
@@ -82,6 +93,29 @@ void main() {
     );
     await tester.pump();
   }
+
+  testWidgets('shared cores only forward touch for the selected platform', (
+    tester,
+  ) async {
+    for (final touch in [true, false]) {
+      await show(
+        tester,
+        touch ? 'game.nds' : 'game.gba',
+        core: 'noods',
+        acceptsTouch: touch,
+      );
+      final session = sessions.last;
+      expect(
+        tester
+            .widget<Host4GameSurface>(find.byType(Host4GameSurface))
+            .acceptsTouch,
+        touch,
+      );
+      expect(session.calls.first.arguments['acceptsTouch'], touch);
+      session.firstFrame.complete(true);
+      await tester.pump();
+    }
+  });
 
   test('touch-capable cores are recognized', () {
     expect(host4CoreUsesTouchInput('desmume_libretro_android'), isTrue);
@@ -148,23 +182,17 @@ void main() {
   );
 
   testWidgets(
-    'existing iOS texture uses the same launch and control callbacks',
+    'iOS platform view uses the same launch and control callbacks',
     (tester) async {
-      const channel = MethodChannel('host4_flutter_libretro');
-      final calls = <MethodCall>[];
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        calls.add(call);
-        return call.method == 'launch'
-            ? {'textureId': 7, 'aspectRatio': 1.5}
-            : true;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       await show(tester, 'game.nes');
       expect(find.byType(Host4GameSurface), findsOneWidget);
       expect(find.byType(AndroidViewSurface), findsNothing);
-      expect(tester.widget<Texture>(find.byType(Texture)).textureId, 7);
+      expect(find.byType(UiKitView), findsOneWidget);
+      final session = sessions.single;
+      final calls = session.calls;
+      expect(calls.single.arguments, isNot(contains('acceptsTouch')));
+      session.firstFrame.complete(true);
+      await tester.pump();
       expect(launches, ['game.nes']);
       final controller = controllers.single;
       await controller.keyEvent('a');

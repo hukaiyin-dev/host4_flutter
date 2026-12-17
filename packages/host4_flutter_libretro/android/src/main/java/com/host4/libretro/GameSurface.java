@@ -287,7 +287,8 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
         String encoded = call.argument("sram");
         sram = encoded == null || encoded.isEmpty() ? null : Base64.decode(encoded, Base64.DEFAULT);
         if (disposed) throw new IllegalStateException("Game surface disposed");
-        touchInputEnabled = coreId.contains("desmume")
+        Boolean acceptsTouch = call.argument("acceptsTouch");
+        touchInputEnabled = acceptsTouch != null ? acceptsTouch : coreId.contains("desmume")
                 || coreId.contains("azahar")
                 || coreId.contains("citra");
         owner = this;

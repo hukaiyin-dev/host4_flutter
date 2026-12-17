@@ -183,10 +183,24 @@ static bool host4_config(const char *core, const char *system, const char *save)
       return false;
    }
    close(fd);
-   bool is_azahar = core && (strstr(core, "azahar") != NULL
-         || strstr(core, "citra") != NULL);
-   bool is_desmume = core && strstr(core, "desmume") != NULL;
-   if (is_azahar || is_desmume)
+   const char *name = strrchr(core, '/');
+   name = name ? name + 1 : core;
+   bool is_azahar = strcmp(name, "libazahar_libretro.so") == 0;
+   const char *touch_options = NULL;
+   if (is_azahar)
+      touch_options =
+         "citra_enable_touch_touchscreen = \"enabled\"\n"
+         "citra_enable_mouse_touchscreen = \"disabled\"\n"
+         "citra_enable_touch_pointer_timeout = \"disabled\"\n";
+   else if (strcmp(name, "libcitra_libretro.so") == 0)
+      touch_options =
+         "citra_touch_touchscreen = \"enabled\"\n"
+         "citra_mouse_touchscreen = \"disabled\"\n";
+   else if (strstr(name, "desmume"))
+      touch_options =
+         "desmume_pointer_mouse = \"enabled\"\n"
+         "desmume_pointer_type = \"touch\"\n";
+   if (touch_options)
    {
       n = snprintf(host4.core_options_path, sizeof(host4.core_options_path),
             "%s/.host4-core-options-XXXXXX", save);
@@ -207,14 +221,7 @@ static bool host4_config(const char *core, const char *system, const char *save)
          close(fd);
          return false;
       }
-      bool options_ok = is_azahar
-         ? fprintf(options,
-            "citra_enable_touch_touchscreen = \"enabled\"\n"
-            "citra_enable_mouse_touchscreen = \"disabled\"\n"
-            "citra_enable_touch_pointer_timeout = \"disabled\"\n") >= 0
-         : fprintf(options,
-            "desmume_pointer_mouse = \"enabled\"\n"
-            "desmume_pointer_type = \"touch\"\n") >= 0;
+      bool options_ok = fputs(touch_options, options) >= 0;
       if (fclose(options) != 0)
          options_ok = false;
       if (!options_ok)
@@ -224,7 +231,7 @@ static bool host4_config(const char *core, const char *system, const char *save)
    config_file_t *cfg = config_file_new_alloc();
    if (!cfg)
       return false;
-   bool use_vulkan = core && strstr(core, "azahar") != NULL;
+   bool use_vulkan = is_azahar;
    config_set_string(cfg, "video_driver", use_vulkan ? "vulkan" : "gl");
    config_set_string(cfg, "video_context_driver", use_vulkan ? "vk_android" : "egl_android");
    config_set_string(cfg, "video_threaded", "false");
