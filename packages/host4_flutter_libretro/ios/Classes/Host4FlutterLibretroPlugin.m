@@ -10,6 +10,7 @@ typedef void (*RAEmbedButton)(unsigned, unsigned, bool);
 typedef void (*RAEmbedAxis)(unsigned, unsigned, int16_t, int16_t);
 typedef void (*RAEmbedVoid)(void);
 typedef void (*RAEmbedRate)(double);
+typedef bool (*RAFastMotion)(bool);
 typedef NSData *(*RAEmbedSave)(void);
 // Match RetroArch's retro_ctx_serialize_info_t. The embedded file-based
 // save API can return before its asynchronous write has completed.
@@ -81,6 +82,9 @@ static int Host4LibretroButtonId(NSString *button);
 @property(nonatomic, weak) Host4RetroArchPlatformView *platformView;
 @property(nonatomic, strong) NSString *raConfigPath;
 @property(nonatomic, assign) NSUInteger raGeneration;
+@property(nonatomic, strong) NSTimer *bootTimer;
+@property(nonatomic, strong) UIActivityIndicatorView *bootIndicator;
+@property(nonatomic, assign) BOOL bootFastForward;
 @end
 
 @implementation Host4FlutterLibretroPlugin
@@ -175,6 +179,9 @@ static int Host4LibretroButtonId(NSString *button);
       return [[path stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
           stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
     };
+    BOOL accelerateBoot = [coreName isEqualToString:@"parallel_dc_libretro_ios"] ||
+        [coreName isEqualToString:@"pcsx_rearmed_libretro_ios"] ||
+        [coreName isEqualToString:@"mednafen_saturn_libretro_ios"];
     NSString *config = [NSString stringWithFormat:
         @"system_directory = \"%@\"\n"
          "savefile_directory = \"%@\"\n"
@@ -185,6 +192,10 @@ static int Host4LibretroButtonId(NSString *button);
          "input_joypad_driver = \"mfi\"\n"
          "config_save_on_exit = \"false\"\n"
          "history_list_enable = \"false\"\n"
+         "video_font_enable = \"false\"\n"
+         "menu_enable_widgets = \"false\"\n"
+         "fps_show = \"false\"\n"
+         "statistics_show = \"false\"\n"
          "content_runtime_log = \"false\"\n"
          "input_max_users = \"4\"\n"
          "input_player1_b_btn = \"0\"\n"
@@ -205,6 +216,10 @@ static int Host4LibretroButtonId(NSString *button);
          "input_player1_r3_btn = \"15\"\n"
          "input_player1_joypad_index = \"0\"\n",
         escape(system), escape(save), escape(save)];
+    if (accelerateBoot) {
+      config = [config stringByAppendingString:@"fastforward_ratio = \"4.0\"\n"
+                                                "notification_show_fast_forward = \"false\"\n"];
+    }
     NSString *options = nil;
     if ([coreName isEqualToString:@"azahar_libretro"]) {
       options = @"citra_use_fastinterp = \"disabled\"\n"
@@ -218,9 +233,14 @@ static int Host4LibretroButtonId(NSString *button);
       options = @"geolith_system_type = \"mvs\"\n";
     } else if ([coreName isEqualToString:@"pcsx2_libretro_ios"]) {
       options = @"pcsx2_ee_cpu = \"Interpreter\"\n"
+                 "pcsx2_mtvu = \"disabled\"\n"
+                 "pcsx2_fastcdvd = \"enabled\"\n"
                  "pcsx2_renderer = \"Software (SW)\"\n";
     } else if ([coreName isEqualToString:@"dolphin_libretro_ios"]) {
       options = @"dolphin_cpu_core = \"4\"\n"
+                 "dolphin_wiimote_default_device = \"nunchuk\"\n"
+                 "dolphin_osd_enabled = \"disabled\"\n"
+                 "dolphin_log_popups_enabled = \"disabled\"\n"
                  "dolphin_fastmem = \"disabled\"\n"
                  "dolphin_dsp_jit = \"disabled\"\n";
     }
@@ -248,6 +268,10 @@ static int Host4LibretroButtonId(NSString *button);
       return nil;
     }
     [self.platformView attachGameView:self.raGameView];
+    // PCSX2 uses the loading indicator with normal BIOS timing.
+    if (accelerateBoot || [coreName isEqualToString:@"pcsx2_libretro_ios"]) {
+      [self monitorBootWithFastForward:accelerateBoot];
+    }
     NSLog(@"[LibretroDiag] ios_ra_launch_ready generation=%lu gameView=%p platformView=%p",
           (unsigned long)self.raGeneration, self.raGameView, self.platformView);
     return @YES;
@@ -263,6 +287,10 @@ static int Host4LibretroButtonId(NSString *button);
     *error = [self error:@"No RetroArch game is running"];
     return nil;
   }
+  if (self.bootTimer && ([method isEqualToString:@"setRate"] ||
+                         [method isEqualToString:@"loadState"] ||
+                         [method isEqualToString:@"pause"] ||
+                         [method isEqualToString:@"restart"])) [self finishBoot];
   if ([method isEqualToString:@"button"]) {
     int player = [arguments[@"player"] intValue] - 1;
     int button = Host4LibretroButtonId(arguments[@"button"]);
@@ -339,7 +367,80 @@ static int Host4LibretroButtonId(NSString *button);
   return nil;
 }
 
+// Hardware cores can submit blank frames throughout BIOS startup. Sample only
+// the game surface, excluding controls, letterboxing and the activity indicator.
+static BOOL BootFrameIsBlank(UIView *view) {
+  uint8_t pixels[12][16][4] = {0};
+  CGColorSpaceRef color = CGColorSpaceCreateDeviceRGB();
+  CGContextRef context = CGBitmapContextCreate(pixels, 16, 12, 8, 64, color,
+      (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+  CGColorSpaceRelease(color);
+  if (!context) return NO;
+  UIGraphicsPushContext(context);
+  BOOL drawn = [view drawViewHierarchyInRect:CGRectMake(0, 0, 16, 12) afterScreenUpdates:NO];
+  UIGraphicsPopContext();
+  CGContextRelease(context);
+  if (!drawn) return NO;
+  for (int y = 4; y < 8; y++)
+    for (int x = 3; x < 13; x++)
+      if (pixels[y][x][0] + pixels[y][x][1] + pixels[y][x][2] > 24) return NO;
+  return YES;
+}
+
+- (void)monitorBootWithFastForward:(BOOL)accelerate {
+  RAFastMotion fast = accelerate ? (RAFastMotion)dlsym(self.raLibrary, "runloop_set_fastmotion") : NULL;
+  __weak typeof(self) weakSelf = self;
+  __block int blank = 0, visible = 0, samples = 0;
+  self.bootTimer = [NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *timer) {
+    typeof(self) host = weakSelf;
+    UIView *view = host.raGameView;
+    // Allow for a BIOS logo preceding the blank interval. Stop after 15 s of
+    // continuous picture, with a hard limit of 60 s for the entire launch.
+    if (++samples >= 120 || visible >= 30) {
+      [host finishBoot];
+      return;
+    }
+    if (!view.window || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    if (!BootFrameIsBlank(view)) {
+      visible++;
+      blank = 0;
+      [host stopBootActivity];
+      return;
+    }
+    visible = 0;
+    if (++blank != 2) return;
+    UIActivityIndicatorView *indicator = [[UIActivityIndicatorView alloc]
+        initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+    indicator.color = UIColor.whiteColor;
+    indicator.userInteractionEnabled = NO;
+    indicator.center = view.center;
+    indicator.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin |
+        UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+    [view.superview addSubview:indicator];
+    [indicator startAnimating];
+    host.bootIndicator = indicator;
+    host.bootFastForward = fast && fast(true);
+  }];
+}
+
+- (void)stopBootActivity {
+  [self.bootIndicator removeFromSuperview];
+  self.bootIndicator = nil;
+  if (self.bootFastForward) {
+    RAFastMotion fast = (RAFastMotion)dlsym(self.raLibrary, "runloop_set_fastmotion");
+    if (fast) fast(false);
+    self.bootFastForward = NO;
+  }
+}
+
+- (void)finishBoot {
+  [self.bootTimer invalidate];
+  self.bootTimer = nil;
+  [self stopBootActivity];
+}
+
 - (void)stopRetroArchSession {
+  [self finishBoot];
   UIView *gameView = self.raGameView;
   if (!gameView && !self.raConfigPath) return;
   [self.platformView detachGameView:gameView];

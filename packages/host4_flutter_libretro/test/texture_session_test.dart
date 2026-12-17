@@ -131,6 +131,45 @@ void main() {
     variant: ios,
   );
 
+  test(
+    'iOS digital directions also drive and release the left stick',
+    () async {
+      final calls = <MethodCall>[];
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        calls.add(call);
+        return true;
+      });
+      for (final core in [
+        'parallel_dc_libretro_ios',
+        'pcsx2_libretro_ios',
+        'dolphin_libretro_ios',
+        'fceumm_libretro_ios',
+      ]) {
+        final controller = Host4LibretroController();
+        await controller.launch(
+          core: core,
+          romPath: 'game',
+          systemPath: '/system',
+          savePath: '/save',
+        );
+        calls.clear();
+        await controller.keyEvent('right');
+        await controller.keyEvent('right', action: 'up');
+        final axes = calls.where((call) => call.method == 'axis');
+        expect(
+          axes.map((call) => call.arguments['x']),
+          core == 'fceumm_libretro_ios' ? isEmpty : equals([32767, 0]),
+          reason: core,
+        );
+        final buttons = calls.where((call) => call.method == 'button');
+        expect(buttons.map((call) => call.arguments['down']), [true, false]);
+        await controller.exit();
+      }
+    },
+  );
+
   testWidgets(
     'a standalone controller can exit and launch again, stopping each game once',
     (tester) async {

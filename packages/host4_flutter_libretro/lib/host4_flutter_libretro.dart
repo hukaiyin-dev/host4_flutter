@@ -72,6 +72,9 @@ class Host4LibretroController {
   }) async {
     _analogFromDpad = const {
       'mupen64plus_next_libretro_ios',
+      'parallel_dc_libretro_ios',
+      'pcsx2_libretro_ios',
+      'dolphin_libretro_ios',
       'ppsspp_libretro',
       'azahar_libretro',
     }.contains(core);
