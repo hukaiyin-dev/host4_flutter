@@ -225,8 +225,8 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
         session = null;
         running = false;
         if (active != null) active.close(preserve ? () -> {
-            suspendedState = RetroArchSession.saveState();
             sram = RetroArchSession.saveSram();
+            suspendedState = RetroArchSession.saveState(StateBudget.captureLimit(StateBudget.available(), false));
             if (suspendedState == null || suspendedState.length == 0)
                 throw new IllegalStateException("Unable to preserve game state after surface loss");
         } : null);
@@ -298,6 +298,21 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
         startWhenReady();
     }
 
+    private void exportState(MethodChannel.Result result) {
+        byte[] state = running
+                ? session.call(() -> RetroArchSession.saveState(StateBudget.captureLimit(StateBudget.available(), true)))
+                : suspendedState;
+        if (state == null || state.length == 0) throw new IllegalStateException("Core could not save state");
+
+        // Recheck after capture, including snapshots retained across surface loss.
+        if (!StateBudget.canEncode(state.length, StateBudget.available())) {
+            Log.w(TAG, "Skipping saveState: insufficient heap for " + state.length + " bytes");
+            result.error("libretro_error", "Not enough memory to export save state", null);
+            return;
+        }
+        result.success(Base64.encodeToString(state, Base64.NO_WRAP));
+    }
+
     private void handle(MethodCall call, MethodChannel.Result result) {
         try {
             if ("stop".equals(call.method)) {
@@ -357,9 +372,13 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
                     session.execute(RetroArchSession::reset);
                     break;
                 case "saveState":
-                    byte[] state = running ? session.call(RetroArchSession::saveState) : suspendedState;
-                    if (state == null || state.length == 0) throw new IllegalStateException("Core could not save state");
-                    result.success(Base64.encodeToString(state, Base64.NO_WRAP));
+                    try {
+                        exportState(result);
+                    } catch (OutOfMemoryError error) {
+                        // Fail this snapshot only. The caller can still flush SRAM and stop the core.
+                        Log.w(TAG, "Out of memory exporting saveState");
+                        result.error("libretro_error", "Not enough memory to export save state", null);
+                    }
                     return;
                 case "loadState":
                     byte[] restore = Base64.decode(argument(call, "state"), Base64.DEFAULT);

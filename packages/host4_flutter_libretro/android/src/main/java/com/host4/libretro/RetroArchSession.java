@@ -132,7 +132,7 @@ final class RetroArchSession {
     static native void updateSurfaceSize(int width, int height);
     static native void setRate(double rate);
     static native void reset();
-    static native byte[] saveState();
+    static native byte[] saveState(long maxBytes);
     static native boolean loadState(byte[] state);
     static native byte[] saveSram();
     static native void pause(boolean paused);

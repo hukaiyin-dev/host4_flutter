@@ -7,6 +7,10 @@ check(retroArchSource.resolve("griffin/griffin.c").isFile) {
     "Initialize RetroArch in host4_flutter with git submodule update --init --checkout -- third_party/retroarch"
 }
 
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}
+
 android {
     namespace = "com.host4.libretro"
     compileSdk = 36

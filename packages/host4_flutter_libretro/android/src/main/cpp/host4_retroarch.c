@@ -546,11 +546,19 @@ JNIEXPORT void JNICALL HOST4_JNI(pause)(JNIEnv *env, jclass type, jboolean pause
       command_event(paused ? CMD_EVENT_PAUSE : CMD_EVENT_UNPAUSE, NULL);
 }
 
-JNIEXPORT jbyteArray JNICALL HOST4_JNI(saveState)(JNIEnv *env, jclass type)
+JNIEXPORT jbyteArray JNICALL HOST4_JNI(saveState)(JNIEnv *env, jclass type, jlong max_bytes)
 {
    size_t size = host4.running ? content_get_serialized_size_rewind() : 0;
    if (!size || size > INT32_MAX)
       return NULL;
+   /* Reject before allocating either the native buffer or the Java array. */
+   if (max_bytes <= 0 || (jlong)size > max_bytes)
+   {
+      jclass error = (*env)->FindClass(env, "java/lang/IllegalStateException");
+      if (error)
+         (*env)->ThrowNew(env, error, "Not enough memory to capture save state");
+      return NULL;
+   }
    void *buffer = malloc(size);
    jbyteArray bytes = NULL;
    if (buffer && content_serialize_state_rewind(buffer, size))
