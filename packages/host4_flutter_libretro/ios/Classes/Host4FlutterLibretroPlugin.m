@@ -268,8 +268,10 @@ static int Host4LibretroButtonId(NSString *button);
       return nil;
     }
     [self.platformView attachGameView:self.raGameView];
-    // PCSX2 uses the loading indicator with normal BIOS timing.
-    if (accelerateBoot || [coreName isEqualToString:@"pcsx2_libretro_ios"]) {
+    // Keep normal timing for PCSX2, Dolphin and Azahar during blank startup frames.
+    if (accelerateBoot || [coreName isEqualToString:@"pcsx2_libretro_ios"] ||
+        [coreName isEqualToString:@"dolphin_libretro_ios"] ||
+        [coreName isEqualToString:@"azahar_libretro"]) {
       [self monitorBootWithFastForward:accelerateBoot];
     }
     NSLog(@"[LibretroDiag] ios_ra_launch_ready generation=%lu gameView=%p platformView=%p",
