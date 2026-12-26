@@ -1,5 +1,0 @@
-packages/host4_flutter_libretro/android/src/main/jniLibs/arm64-v8a/libhbmame_libretro.so filter=lfs diff=lfs merge=lfs -text
-packages/host4_flutter_libretro/android/src/main/jniLibs/arm64-v8a/libmame2015_libretro.so filter=lfs diff=lfs merge=lfs -text
-packages/host4_flutter_libretro/android/src/main/jniLibs/arm64-v8a/libmame2016_libretro.so filter=lfs diff=lfs merge=lfs -text
-packages/host4_flutter_libretro/android/src/main/jniLibs/arm64-v8a/libmame_libretro.so filter=lfs diff=lfs merge=lfs -text
-packages/host4_flutter_libretro/android/src/main/jniLibs/arm64-v8a/libmamearcade_libretro.so filter=lfs diff=lfs merge=lfs -text
