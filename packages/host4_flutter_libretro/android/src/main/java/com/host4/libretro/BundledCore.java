@@ -57,6 +57,9 @@ final class BundledCore {
                 }
             }
         }
-        throw new IOException("Android install is missing bundled core " + filename);
+        // Only the host imports verified cores into its private, non-backed-up directory.
+        File external = new File(context.getNoBackupFilesDir(), "libretro-cores/" + filename);
+        if (external.isFile() && external.length() > 0) return external;
+        throw new IOException("Android install is missing core " + filename);
     }
 }
