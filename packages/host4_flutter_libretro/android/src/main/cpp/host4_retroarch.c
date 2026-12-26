@@ -252,6 +252,8 @@ static bool host4_config(const char *core, const char *system, const char *save)
       config_set_string(cfg, "core_options_path", host4.core_options_path);
    config_set_string(cfg, "global_core_options", "true");
    config_set_string(cfg, "game_specific_options", "false");
+   /* Full-path cores may need a writable extraction directory even on read-only cards. */
+   config_set_string(cfg, "cache_directory", save);
    config_set_string(cfg, "system_directory", system);
    config_set_string(cfg, "savefile_directory", save);
    config_set_string(cfg, "savestate_directory", save);
