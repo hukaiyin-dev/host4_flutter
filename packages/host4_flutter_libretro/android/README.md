@@ -28,11 +28,12 @@ When upgrading, fetch the desired upstream revision, check it out in the
 submodule and review the upstream build and driver changes. Build the plugin
 and Launcher and verify the packaged libraries before staging the new gitlink.
 
-## Bundled Android arm64 cores
+## Android arm64 cores supplied by Pantas
 
-These prebuilt cores were downloaded from Libretro Buildbot on 2026-12-07 and 2026-12-08.
-Each archive member is packaged under `src/main/jniLibs/arm64-v8a/lib<core>_libretro.so`.
-The nightly URLs track the latest build. The SHA-256 values identify the exact uncompressed binaries in this checkout.
+Pantas selects cores at build time by placing them in
+`android/app/src/main/jniLibs/arm64-v8a/lib<core>_libretro.so` in the Launcher repository.
+Both Android flavors use this directory. The table below records the original
+Buildbot downloads and their SHA-256 values for a subset of cores.
 
 Versions come from each core’s `retro_get_system_info().library_version` on PHN110. Download dates record when the project acquired the binary.
 
@@ -60,8 +61,7 @@ Versions come from each core’s `retro_get_system_info().library_version` on PH
 | ppsspp | `5371a01` | 2026-12-08 | [ppsspp_libretro_android.so.zip](https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/ppsspp_libretro_android.so.zip) | `db5d6c10abaef280d8800c8460d50dae8902fff23a792c49a235b112010c0c02` |
 | yabause | `v0.9.15 8926b0c` | 2026-12-08 | [yabause_libretro_android.so.zip](https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/yabause_libretro_android.so.zip) | `4228569aafefff15943744cf3811fc2026bdd0bd73689cb1ed385e197321f061` |
 
-Both Android flavors package the same 21 cores for 29 Launcher platform IDs. Switch retains its external launch route.
-
+Switch retains its external launch route.
 
 The plugin runs one RetroArch session at a time. A session calls upstream
 `rarch_main()` once on its own thread. The upstream runloop drives frames and

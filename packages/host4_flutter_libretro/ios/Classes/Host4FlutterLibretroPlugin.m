@@ -138,6 +138,24 @@ static int Host4LibretroButtonId(NSString *button);
                     arguments:(NSDictionary *)arguments
                         error:(NSError **)error {
   if ([method isEqualToString:@"launch"]) {
+    NSString *coreName = [arguments[@"core"] isKindOfClass:NSString.class] ? arguments[@"core"] : nil;
+    NSString *frameworks = [NSBundle mainBundle].privateFrameworksPath.stringByResolvingSymlinksInPath;
+    if (!coreName.length || ![coreName isEqualToString:coreName.lastPathComponent]) {
+      *error = [self error:@"Invalid bundled iOS core name"];
+      return nil;
+    }
+    NSString *core = [frameworks stringByAppendingPathComponent:
+        [coreName stringByAppendingPathExtension:@"dylib"]].stringByResolvingSymlinksInPath;
+    if (![core.stringByDeletingLastPathComponent isEqualToString:frameworks] ||
+        ![[NSFileManager defaultManager] fileExistsAtPath:core]) {
+      *error = [self error:@"Bundled iOS core is unavailable"];
+      return nil;
+    }
+    NSString *rom = [arguments[@"romPath"] isKindOfClass:NSString.class] ? arguments[@"romPath"] : nil;
+    if (!rom || ![[NSFileManager defaultManager] fileExistsAtPath:rom]) {
+      *error = [self error:@"ROM is unavailable"];
+      return nil;
+    }
     // Flutter can create the replacement PlatformView before the previous
     // view's asynchronous dispose callback reaches native code.  Never
     // overwrite an active Runtime session: close it through the same cleanup
@@ -150,20 +168,11 @@ static int Host4LibretroButtonId(NSString *button);
     self.raGeneration += 1;
     NSLog(@"[LibretroDiag] ios_ra_launch_begin generation=%lu existingView=%p existingConfig=%@",
           (unsigned long)self.raGeneration, self.raGameView, self.raConfigPath ? @"yes" : @"no");
-    NSString *binary = [[[NSBundle mainBundle] privateFrameworksPath]
+    NSString *binary = [frameworks
         stringByAppendingPathComponent:@"RetroArchRuntime.framework/RetroArchRuntime"];
     if (!self.raLibrary) self.raLibrary = dlopen(binary.fileSystemRepresentation, RTLD_NOW | RTLD_LOCAL);
     if (!self.raLibrary) {
       *error = [self error:[NSString stringWithUTF8String:dlerror() ?: "Unable to load RetroArch runtime"]];
-      return nil;
-    }
-    NSString *coreName = [arguments[@"core"] isKindOfClass:NSString.class] ? arguments[@"core"] : nil;
-    NSString *rom = [arguments[@"romPath"] isKindOfClass:NSString.class] ? arguments[@"romPath"] : nil;
-    NSString *core = [[[NSBundle mainBundle] privateFrameworksPath]
-        stringByAppendingPathComponent:[coreName stringByAppendingString:@".dylib"]];
-    if (!coreName || !rom || ![[NSFileManager defaultManager] fileExistsAtPath:core] ||
-        ![[NSFileManager defaultManager] fileExistsAtPath:rom]) {
-      *error = [self error:@"RetroArch core or ROM is unavailable"];
       return nil;
     }
     NSString *system = [arguments[@"systemPath"] isKindOfClass:NSString.class] ? arguments[@"systemPath"] : nil;
