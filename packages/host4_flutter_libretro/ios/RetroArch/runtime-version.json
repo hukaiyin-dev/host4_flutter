@@ -1,0 +1,8 @@
+{
+  "retroarch_commit": "92514b458027008fe7cca3680bc5f3c7e125725c",
+  "embed_patch": "retroarch-92514-embed.patch",
+  "build_script": "scripts/build-runtime.sh",
+  "platform": "ios-arm64",
+  "minimum_ios": "15.0",
+  "runtime_sha256": "ad3239372db199c0f6fdaa779f9a3928678d5385baff44eff6105c2fe67707d6"
+}

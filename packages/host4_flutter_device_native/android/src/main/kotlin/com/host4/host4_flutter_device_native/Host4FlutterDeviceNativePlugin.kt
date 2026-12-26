@@ -590,7 +590,7 @@ class Host4FlutterDeviceNativePlugin :
             val record = transportSessions.values.firstOrNull {
                 it.transportKind == Host4FlutterTransportKinds.BLE && it.deviceKey == mac
             }
-            EscalationEventEmitter.emit(record?.escalationEventHandler, message, ble = true)
+            EscalationEventEmitter.emit(record?.escalationEventHandler, message)
         }
     }
 

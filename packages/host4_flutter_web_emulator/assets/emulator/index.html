@@ -432,43 +432,7 @@
                   : undefined,
                 respondToGlobalEvents: true,
                 retroarchConfig: {
-                  fastforward_ratio: 2,
-                  input_player2_up: 'num1',
-                  input_player2_left: 'num2',
-                  input_player2_down: 'num3',
-                  input_player2_right: 'num4',
-                  input_player2_a: 'num5',
-                  input_player2_b: 'num6',
-                  input_player2_x: 'num9',
-                  input_player2_y: 'num0',
-                  input_player2_l: 'multiply',
-                  input_player2_r: 'divide',
-                  input_player2_select: 'num7',
-                  input_player2_start: 'num8',
-                  input_player3_up: 'keypad1',
-                  input_player3_left: 'keypad2',
-                  input_player3_down: 'keypad3',
-                  input_player3_right: 'keypad4',
-                  input_player3_a: 'keypad5',
-                  input_player3_b: 'keypad6',
-                  input_player3_x: 'keypad9',
-                  input_player3_y: 'keypad0',
-                  input_player3_l: 'leftbracket',
-                  input_player3_r: 'rightbracket',
-                  input_player3_select: 'keypad7',
-                  input_player3_start: 'keypad8',
-                  input_player4_up: 'b',
-                  input_player4_left: 'c',
-                  input_player4_down: 'd',
-                  input_player4_right: 'e',
-                  input_player4_a: 'f',
-                  input_player4_b: 'g',
-                  input_player4_x: 'j',
-                  input_player4_y: 'k',
-                  input_player4_l: 'l',
-                  input_player4_r: 'm',
-                  input_player4_select: 'h',
-                  input_player4_start: 'i'
+                  fastforward_ratio: 2
                 },
                 style: {
                   width: '100%',
@@ -735,13 +699,13 @@
             try {
               switch (action) {
                 case 'press':
-                  current.press({ button: button, player: player, time: event.duration });
+                  current.press(button, player, event.duration);
                   break;
                 case 'down':
-                  current.pressDown({ button: button, player: player });
+                  current.pressDown(button, player);
                   break;
                 case 'up':
-                  current.pressUp({ button: button, player: player });
+                  current.pressUp(button, player);
                   break;
               }
               post('diagnostic', {

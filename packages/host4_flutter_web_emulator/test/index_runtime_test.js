@@ -4,34 +4,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function assertBundledKeyboardMapping() {
-  const source = fs.readFileSync('assets/emulator/nostalgist.0.19.0.umd.js', 'utf8')
-    .replace('return Nostalgist;', 'return { Emulator };');
-  const context = {
-    module: {exports: {}}, exports: {}, TextEncoder, TextDecoder, Blob, URL,
-    Uint8Array, AbortController, setTimeout, clearTimeout,
-  };
-  vm.runInNewContext(source, context);
-  const getKeyboardCode = context.module.exports.Emulator.prototype.getKeyboardCode;
-  for (const [binding, expected] of [
-    ['num4', 'Digit4'], ['keypad4', 'Numpad4'],
-  ]) {
-    const actual = getKeyboardCode.call({
-      getCurrentRetroarchConfig: () => ({input_player2_right: binding}),
-    }, 'right', 2);
-    assert.equal(actual, expected, `${binding} must match RetroArch's key map`);
-  }
-}
-
 async function main() {
-  assertBundledKeyboardMapping();
   const html = fs.readFileSync('assets/emulator/index.html', 'utf8');
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.ok(scripts.length > 0, 'index.html must contain an inline runtime');
 
   const messages = [];
   const commands = [];
-  const keyEvents = [];
   const stateLifecycle = [];
   const animationFrames = [];
   const windowListeners = new Map();
@@ -78,15 +57,6 @@ async function main() {
     },
     sendCommand(command) {
       commands.push(command);
-    },
-    press(options) {
-      keyEvents.push(['press', options.button, options.player, options.time]);
-    },
-    pressDown(options) {
-      keyEvents.push(['down', options.button, options.player]);
-    },
-    pressUp(options) {
-      keyEvents.push(['up', options.button, options.player]);
     },
   };
   const window = {
@@ -261,32 +231,6 @@ async function main() {
     2,
     'the 2.0x UI must launch RetroArch with a real 2x frame cap',
   );
-  const playerButtons = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y',
-    'l', 'r', 'select', 'start'];
-  const player1Keys = new Set(['up', 'down', 'left', 'right', 'x', 'z',
-    'a', 's', 'q', 'w', 'rshift', 'enter']);
-  const otherPlayerKeys = [];
-  for (const player of [2, 3, 4]) {
-    for (const button of playerButtons) {
-      const key = launchOptions.retroarchConfig[`input_player${player}_${button}`];
-      assert.match(key, /^(num[0-9]|keypad[0-9]|multiply|divide|leftbracket|rightbracket|[a-z])$/,
-        `player ${player} ${button} needs a RetroArch key binding`);
-      assert.ok(!player1Keys.has(key), `player ${player} ${button} conflicts with player 1`);
-      otherPlayerKeys.push(key);
-    }
-  }
-  assert.equal(new Set(otherPlayerKeys).size, otherPlayerKeys.length,
-    'players 2-4 must not share keyboard bindings');
-
-  window.Host4WebEmulator.keyEvent({button: 'right', action: 'down', player: 2});
-  window.Host4WebEmulator.keyEvent({button: 'right', action: 'up', player: 2});
-  window.Host4WebEmulator.keyEvent({button: 'a', action: 'press', player: 4,
-    duration: 120});
-  assert.deepEqual(keyEvents, [
-    ['down', 'right', 2],
-    ['up', 'right', 2],
-    ['press', 'a', 4, 120],
-  ], 'Nostalgist must receive the requested player in its options object');
 
   window.Host4WebEmulator.pause('pause-before-load');
   await window.Host4WebEmulator.loadState('load-while-paused', 'U1RBVEU=');

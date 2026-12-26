@@ -33,8 +33,8 @@ const _mfiBundledOtaFirmware = GmacroBundledOtaFirmware(
 
 const _bleBundledOtaFirmware = GmacroBundledOtaFirmware(
   assetPath:
-      'packages/host4_flutter_gmacro_demo_ui/assets/ota/OTA_GDF-G562152_6A74_V1.0_261211A.bin',
-  fileName: 'OTA_GDF-G562152_6A74_V1.0_261211A.bin',
+      'packages/host4_flutter_gmacro_demo_ui/assets/ota/OTA_GDF-G560637_46D4_V1.0_260510a.bin',
+  fileName: 'OTA_GDF-G560637_46D4_V1.0_260510a.bin',
 );
 
 GmacroBundledOtaFirmware gmacroBundledOtaFirmwareForTransportKind(
@@ -291,9 +291,7 @@ class _GmacroSessionPageState extends State<GmacroSessionPage> {
         case ProtocolBusy(reason: final r):
           _handleProtocolOtaEvent(event);
           _addLog('🟡 Protocol: Busy — $r');
-          if (mounted && r != 'success') {
-            setState(() => _isBusy = r == 'progress');
-          }
+          if (mounted && r != 'success') setState(() => _isBusy = true);
         case ProtocolError(failure: final f):
           _addLog('🔴 Protocol: Error ${f.code} - ${f.message}', isError: true);
           if (mounted) {

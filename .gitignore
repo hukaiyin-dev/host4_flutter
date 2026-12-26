@@ -26,6 +26,8 @@ pubspec_overrides.yaml
 *.iml
 
 scripts/
+!packages/host4_flutter_libretro/ios/RetroArch/scripts/
+!packages/host4_flutter_libretro/ios/RetroArch/scripts/**
 !examples/scripts/
 !examples/scripts/**
 examples/host4_gmacro_demo_*.zip

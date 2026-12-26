@@ -33,10 +33,7 @@ class _GmacroBleScanPageState extends State<GmacroBleScanPage> {
   bool _hideUnnamed = true;
   StreamSubscription<DeviceDescriptor>? _scanSub;
   static const List<String> _systemConnectServiceIds = ['FF00', 'FF10'];
-  static const List<String> _systemConnectDeviceNames = [
-    'Pantas',
-    'GameMacro',
-  ];
+  static const List<String> _systemConnectDeviceNames = ['GameMacro'];
 
   @override
   void initState() {
@@ -141,27 +138,9 @@ class _GmacroBleScanPageState extends State<GmacroBleScanPage> {
 
       for (var i = 0; i < 2; i++) {
         try {
-          final devices = await _ble.systemConnectedDevices(
+          transport = await _ble.connectSystemConnected(
             _systemConnectServiceIds,
-          );
-          DeviceDescriptor? selected;
-          for (final name in _systemConnectDeviceNames) {
-            for (final device in devices) {
-              if (device.name.contains(name)) {
-                selected = device;
-                break;
-              }
-            }
-            if (selected != null) break;
-          }
-          if (selected == null) {
-            throw StateError(
-              'No system-connected BLE device matched $_systemConnectDeviceNames.',
-            );
-          }
-          transport = await _ble.connectSystemConnectedDevice(
-            selected,
-            serviceIds: _systemConnectServiceIds,
+            deviceNames: _systemConnectDeviceNames,
             options: {'protocolType': 'gmacro'},
           );
           break;
