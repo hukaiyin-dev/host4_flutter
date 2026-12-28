@@ -1,5 +1,6 @@
 #import "Host4FlutterLibretroPlugin.h"
 
+#import <AVFoundation/AVFoundation.h>
 #import <UIKit/UIKit.h>
 #import <dlfcn.h>
 #import "Libretro/libretro.h"
@@ -81,6 +82,7 @@ static int Host4LibretroButtonId(NSString *button);
 @property(nonatomic, strong) UIView *raGameView;
 @property(nonatomic, weak) Host4RetroArchPlatformView *platformView;
 @property(nonatomic, strong) NSString *raConfigPath;
+@property(nonatomic, strong) NSNumber *previousIOBufferDuration;
 @property(nonatomic, assign) NSUInteger raGeneration;
 @property(nonatomic, strong) NSTimer *bootTimer;
 @property(nonatomic, strong) UIActivityIndicatorView *bootIndicator;
@@ -249,9 +251,26 @@ static int Host4LibretroButtonId(NSString *button);
       if (![options writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:error]) return nil;
       config = [config stringByAppendingFormat:@"global_core_options = \"true\"\ncore_options_path = \"%@\"\n", escape(path)];
     }
+    // Keep the runtime defaults on other cores and routes with longer audio callbacks.
+    if ([coreName isEqualToString:@"fceumm_libretro_ios"]) {
+      AVAudioSession *session = AVAudioSession.sharedInstance;
+      if ([session.currentRoute.outputs.firstObject.portType isEqualToString:AVAudioSessionPortBuiltInSpeaker]) {
+        NSTimeInterval previous = session.preferredIOBufferDuration;
+        if ([session setPreferredIOBufferDuration:0.005 error:nil]) {
+          self.previousIOBufferDuration = @(previous);
+          if (session.IOBufferDuration > 0 && session.IOBufferDuration <= 0.006) {
+            config = [config stringByAppendingString:@"audio_latency = \"32\"\n"
+                                                       "audio_threaded_pipeline = \"false\"\n"];
+          } else {
+            [self restoreIOBufferDuration];
+          }
+        }
+      }
+    }
     self.raConfigPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
         [NSString stringWithFormat:@"pantas-retroarch-%@.cfg", NSUUID.UUID.UUIDString]];
     if (![config writeToFile:self.raConfigPath atomically:YES encoding:NSUTF8StringEncoding error:error]) {
+      [self restoreIOBufferDuration];
       self.raConfigPath = nil;
       return nil;
     }
@@ -263,6 +282,7 @@ static int Host4LibretroButtonId(NSString *button);
                                     self.raConfigPath.fileSystemRepresentation, sram) : nil;
     if (!self.raGameView) {
       [files removeItemAtPath:self.raConfigPath error:nil];
+      [self restoreIOBufferDuration];
       self.raConfigPath = nil;
       *error = [self error:@"RetroArch could not start this game"];
       return nil;
@@ -441,6 +461,12 @@ static BOOL BootFrameIsBlank(UIView *view) {
   [self stopBootActivity];
 }
 
+- (void)restoreIOBufferDuration {
+  if (!self.previousIOBufferDuration) return;
+  [AVAudioSession.sharedInstance setPreferredIOBufferDuration:self.previousIOBufferDuration.doubleValue error:nil];
+  self.previousIOBufferDuration = nil;
+}
+
 - (void)stopRetroArchSession {
   [self finishBoot];
   UIView *gameView = self.raGameView;
@@ -448,6 +474,7 @@ static BOOL BootFrameIsBlank(UIView *view) {
   [self.platformView detachGameView:gameView];
   RAEmbedStop stop = (RAEmbedStop)dlsym(self.raLibrary, "ra_embed_stop");
   if (stop) stop();
+  [self restoreIOBufferDuration];
   NSLog(@"[LibretroDiag] ios_ra_stop_cleanup generation=%lu subviews=%lu",
         (unsigned long)self.raGeneration, (unsigned long)gameView.subviews.count);
   // The current Runtime exposes a reused Cocoa root view.  Detach any stale

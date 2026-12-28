@@ -1,7 +1,7 @@
 # Android native build
 
 Pantas discovers this plugin through Flutter. The Android build uses
-`src/main/cpp/Android.mk` to build `libhost4_retroarch.so` (arm64, GLES2/EGL,
+`src/main/cpp/Android.mk` to build `libhost4_retroarch.so` (`armeabi-v7a` and `arm64-v8a`, GLES2/EGL,
 OpenSL ES and dynamic cores).
 
 ## Checkout and build
@@ -28,7 +28,20 @@ When upgrading, fetch the desired upstream revision, check it out in the
 submodule and review the upstream build and driver changes. Build the plugin
 and Launcher and verify the packaged libraries before staging the new gitlink.
 
-## Bundled Android arm64 cores
+## Pantas core delivery
+
+When Pantas supplies its own core directories or sets `-PcoreDelivery`, the
+plugin omits its legacy bundle and packages the NDK shared C++ runtime for
+both ABIs. For a universal build use `-Ptarget-platform=android-arm,android-arm64`.
+The application loads only cores matching the process ABI.
+
+- For `bundled`, populate `libretro_cores/android/<abi>/lib<core>_libretro.so`
+  in the Pantas checkout for each ABI.
+- For `local`, `ra` and `company`, provide `libretro_cores/catalog/pantas-cores.txt`
+  for ARM64 and `pantas-cores-armeabi-v7a.txt` in the same folder for ARM32.
+  Each line contains a core ID, a space and the SHA-256 of the uncompressed library.
+
+## Legacy bundled Android arm64 cores
 
 These prebuilt cores were downloaded from Libretro Buildbot on 2026-12-07 and 2026-12-08.
 Each archive member is packaged under `src/main/jniLibs/arm64-v8a/lib<core>_libretro.so`.
