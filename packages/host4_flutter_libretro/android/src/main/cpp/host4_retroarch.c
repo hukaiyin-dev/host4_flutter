@@ -235,7 +235,17 @@ static bool host4_config(const char *core, const char *system, const char *save)
    config_set_string(cfg, "video_driver", use_vulkan ? "vulkan" : "gl");
    config_set_string(cfg, "video_context_driver", use_vulkan ? "vk_android" : "egl_android");
    config_set_string(cfg, "video_threaded", "false");
-   config_set_string(cfg, "audio_driver", "opensl");
+   /* Our explicit config skips RA's first-run defaults. Import only the audio choices. */
+   settings_t *device = calloc(1, sizeof(*device));
+   if (device)
+   {
+      android_apply_device_defaults(device);
+      if (*device->arrays.audio_driver)
+         config_set_string(cfg, "audio_driver", device->arrays.audio_driver);
+      if (device->uints.audio_latency)
+         config_set_uint(cfg, "audio_latency", device->uints.audio_latency);
+      free(device);
+   }
    config_set_string(cfg, "input_driver", "host4");
    config_set_string(cfg, "input_joypad_driver", "android");
    config_set_string(cfg, "input_sensors_enable", "false");
@@ -331,11 +341,21 @@ static bool host4_load_state(JNIEnv *env, jbyteArray state)
 static bool host4_restore(JNIEnv *env)
 {
    runloop_state_t *loop = runloop_state_get_ptr();
+   settings_t *settings = config_get_ptr();
+   if (!audio_state_get_ptr()->context_audio_data
+         && string_is_equal(settings->arrays.audio_driver, audio_aaudio.ident))
+   {
+      configuration_set_string(settings, settings->arrays.audio_driver, audio_opensl.ident);
+      configuration_set_uint(settings, settings->uints.audio_latency, g_defaults.settings_out_latency);
+      command_event(CMD_EVENT_AUDIO_REINIT, NULL);
+   }
+   const char *audio = audio_driver_get_ident();
    if (loop->current_core_type != CORE_TYPE_PLAIN
          || !(loop->current_core.flags & RETRO_CORE_FLAG_GAME_LOADED)
          || (!string_is_equal(video_driver_get_ident(), "gl")
             && !string_is_equal(video_driver_get_ident(), "vulkan"))
-         || !string_is_equal(audio_driver_get_ident(), "opensl")
+         || (!string_is_equal(audio, audio_opensl.ident)
+            && !string_is_equal(audio, audio_aaudio.ident))
          || !audio_state_get_ptr()->context_audio_data)
       return false;
 

@@ -2,7 +2,12 @@
 
 Pantas discovers this plugin through Flutter. The Android build uses
 `src/main/cpp/Android.mk` to build `libhost4_retroarch.so` (`armeabi-v7a` and `arm64-v8a`, GLES2/EGL,
-OpenSL ES and dynamic cores).
+AAudio, OpenSL ES and dynamic cores).
+
+Host4 supplies an explicit configuration, so it imports RetroArch's Android
+device defaults for audio only. The pinned revision prefers AAudio from API 27
+and loads it at runtime. If AAudio fails to open at startup, Host4 asks
+RetroArch to retry with OpenSL ES before presenting the first frame.
 
 ## Checkout and build
 
