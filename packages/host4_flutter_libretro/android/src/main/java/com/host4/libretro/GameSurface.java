@@ -54,10 +54,13 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
     private byte[] suspendedState;
     private MethodChannel.Result launchReply;
     private RetroArchSession session;
+    private final CaptureContext capture;
 
-    GameSurface(Context context, int id, BinaryMessenger messenger, Set<GameSurface> views) {
+    GameSurface(Context context, int id, BinaryMessenger messenger, Set<GameSurface> views,
+                Host4FlutterLibretroPlugin plugin) {
         super(context);
         this.views = views;
+        capture = new CaptureContext(context.getApplicationContext(), plugin);
         this.channel = new MethodChannel(messenger, "host4_flutter_libretro/game_surface/" + id);
         channel.setMethodCallHandler((call, result) -> GAME.execute(() -> handle(call, result)));
         setSurfaceTextureListener(this);
@@ -177,7 +180,7 @@ final class GameSurface extends TextureView implements PlatformView, TextureView
         if (owner != this || session != null || !hasSurface()) return;
         try {
             session = new RetroArchSession(this);
-            session.start(getContext().getApplicationContext(), surface, corePath,
+            session.start(capture, surface, corePath,
                     romPath, systemPath, savePath, sram, suspendedState);
         } catch (RuntimeException | LinkageError error) {
             session = null;

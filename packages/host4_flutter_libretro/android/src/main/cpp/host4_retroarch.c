@@ -4,6 +4,27 @@
 #include <android/native_window_jni.h>
 #include "../../../../native/host4_audio.h"
 
+static bool frontend_android_microphone_permission(void)
+{
+   JNIEnv *env = jni_thread_getenv();
+   struct android_app *app = (struct android_app*)g_android;
+   jclass cls;
+   jmethodID check;
+   jboolean allowed = JNI_FALSE;
+   if (!env || !app || !app->activity) return false;
+   jobject context = app->activity->clazz;
+   GET_OBJECT_CLASS(env, cls, context);
+   if (!cls) return false;
+   GET_METHOD_ID(env, check, cls, "ensureMicrophonePermission", "()Z");
+   (*env)->DeleteLocalRef(env, cls);
+   if (check) {
+      CALL_BOOLEAN_METHOD(env, allowed, context, check);
+   }
+   return allowed;
+}
+
+#include "retroarch_opensl_mic.h"
+
 #define HOST4_JNI(method) Java_com_host4_libretro_RetroArchSession_##method
 #define HOST4_PLAYERS 4
 
@@ -238,6 +259,9 @@ static bool host4_config(const char *core, const char *system, const char *save)
    config_set_string(cfg, "video_driver", use_vulkan ? "vulkan" : "gl");
    config_set_string(cfg, "video_context_driver", use_vulkan ? "vk_android" : "egl_android");
    config_set_string(cfg, "video_threaded", "false");
+   config_set_string(cfg, "camera_allow", "true");
+   config_set_string(cfg, "microphone_enable", "true");
+   config_set_string(cfg, "microphone_driver", microphone_opensl.ident);
    /* Our explicit config skips RA's first-run defaults. Import only the audio choices. */
    settings_t *device = calloc(1, sizeof(*device));
    if (device)
@@ -480,7 +504,9 @@ JNIEXPORT jboolean JNICALL HOST4_JNI(run)(JNIEnv *env, jobject session,
    host4.context.clazz = (*env)->NewGlobalRef(env, context);
    if (!host4.context.clazz || (*env)->GetJavaVM(env, &host4.context.vm) != JNI_OK)
       goto fail;
-   /* This view has no NativeActivity JNI method table. */
+   /* The embedded view bypasses NativeActivity's VM and driver setup. */
+   rjni_set_vm(host4.context.vm);
+   microphone_drivers[0] = &microphone_opensl;
    host4.app.activity = &host4.context;
    host4.app.msgread = host4.app.msgwrite = -1;
    host4.app.looper = ALooper_prepare(ALOOPER_PREPARE_ALLOW_NON_CALLBACKS);
