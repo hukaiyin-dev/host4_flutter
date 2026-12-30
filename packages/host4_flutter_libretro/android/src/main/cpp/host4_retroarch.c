@@ -480,6 +480,7 @@ JNIEXPORT jboolean JNICALL HOST4_JNI(run)(JNIEnv *env, jobject session,
    jclass cls = (*env)->GetObjectClass(env, session);
    host4.ready = (*env)->GetMethodID(env, cls, "firstFrame", "()V");
    host4.dispatch = (*env)->GetMethodID(env, cls, "dispatchCommand", "()V");
+   (*env)->DeleteLocalRef(env, cls);
    if (!host4.ready || !host4.dispatch)
       goto fail;
    host4.env = env;
@@ -505,6 +506,14 @@ JNIEXPORT jboolean JNICALL HOST4_JNI(run)(JNIEnv *env, jobject session,
    if (!host4.context.clazz || (*env)->GetJavaVM(env, &host4.context.vm) != JNI_OK)
       goto fail;
    /* The embedded view bypasses NativeActivity's VM and driver setup. */
+   GET_OBJECT_CLASS(env, cls, context);
+   if (!cls)
+      goto fail;
+   GET_METHOD_ID(env, host4.app.isScreenReaderEnabled, cls,
+         "isScreenReaderEnabled", "()Z");
+   (*env)->DeleteLocalRef(env, cls);
+   if (!host4.app.isScreenReaderEnabled)
+      goto fail;
    rjni_set_vm(host4.context.vm);
    microphone_drivers[0] = &microphone_opensl;
    host4.app.activity = &host4.context;

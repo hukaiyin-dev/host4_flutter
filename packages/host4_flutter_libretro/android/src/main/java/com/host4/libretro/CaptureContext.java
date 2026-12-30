@@ -11,6 +11,7 @@ import android.graphics.SurfaceTexture;
 import android.hardware.Camera;
 import android.os.Build;
 import android.util.Log;
+import android.view.accessibility.AccessibilityManager;
 
 import androidx.annotation.Keep;
 
@@ -30,6 +31,11 @@ final class CaptureContext extends ContextWrapper {
     CaptureContext(Context context, Host4FlutterLibretroPlugin plugin) {
         super(context);
         this.plugin = plugin;
+    }
+
+    public boolean isScreenReaderEnabled() {
+        AccessibilityManager manager = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        return manager != null && manager.isEnabled() && manager.isTouchExplorationEnabled();
     }
 
     private synchronized boolean ensurePermission(String permission) {
