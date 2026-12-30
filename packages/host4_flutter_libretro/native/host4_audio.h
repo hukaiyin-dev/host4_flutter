@@ -41,19 +41,28 @@ static void host4_audio_update(host4_audio_t *state, double period_ms, bool rout
    }
 
    bool short_period = period_ms > 0 && period_ms <= 5.0;
+   /* CoreAudio sizes the ring from the full request. AAudio first
+    * subtracts the device buffer negotiated by RetroArch. */
+   double device_ms = 0;
+#ifdef ANDROID
+   device_ms = audio_driver_get_device_latency_ms();
+   if (device_ms <= 0)
+      device_ms = period_ms * 2;
+#endif
    if (route_changed || short_period != state->short_period)
    {
       state->short_period = short_period;
       state->underruns = count;
       double fps = video_driver_get_original_fps();
       target = state->original_ms;
-      /* Budget roughly two frames and at least six output periods.
-       * RA still enforces any larger minimum requested by the core. */
+      /* RA still enforces any larger minimum requested by the core. */
       if (short_period && fps >= 50 && fps <= 120)
       {
-         double budget = MAX(2000.0 / fps, period_ms * 6);
-         unsigned ms = budget > 36 ? 40 : budget > 28 ? 32 : budget > 24 ? 28 : 24;
-         target = MIN(target, ms);
+         /* Leave one frame and a spare callback, with at least four
+          * periods so a half-full ring can cover two callbacks. */
+         double ring_ms = MAX(1000.0 / fps + period_ms, period_ms * 4);
+         if (device_ms + ring_ms < target)
+            target = (unsigned)ceil(device_ms + ring_ms);
       }
    }
    else if (target < state->original_ms && count > state->underruns)
@@ -61,7 +70,12 @@ static void host4_audio_update(host4_audio_t *state, double period_ms, bool rout
       /* Require two consecutive windows. A startup glitch alone should
        * not cause another restart. Never shrink on the same route. */
       if (state->starved)
-         target = target < 40 ? MIN(40u, state->original_ms) : state->original_ms;
+      {
+         /* A core's minimum may already exceed the intermediate step. */
+         double actual_ms = audio_driver_get_buffer_latency_ms() + device_ms;
+         target = target < 40 && actual_ms < 40
+            ? MIN(40u, state->original_ms) : state->original_ms;
+      }
    }
    state->starved = count > state->underruns;
    state->underruns = count;

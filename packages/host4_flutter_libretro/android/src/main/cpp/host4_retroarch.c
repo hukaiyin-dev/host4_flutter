@@ -346,12 +346,19 @@ static void host4_check_audio(void)
    if (!host4_audio_due(&host4.audio))
       return;
    audio_driver_state_t *driver = audio_state_get_ptr();
-   if (driver->current_audio == &audio_aaudio && driver->context_audio_data)
+   const audio_driver_t *backend = driver->current_audio;
+   void *context = driver->context_audio_data;
+   if (backend == &audio_thread && context)
    {
-      aaudio_t *aa = (aaudio_t *)driver->context_audio_data;
+      backend = audio_thread_wrapped_driver(context);
+      context = ((audio_thread_t *)context)->driver_data;
+   }
+   if (backend == &audio_aaudio && context)
+   {
+      aaudio_t *aa = (aaudio_t *)context;
       int32_t device = aaudio_api.stream_get_device_id(aa->stream);
       int32_t burst = aaudio_api.stream_get_frames_per_burst(aa->stream);
-      double period = aa->rate ? 1000.0 * burst / aa->rate : 0;
+      double period = burst > 0 && aa->rate ? 1000.0 * burst / aa->rate : 0;
       host4_audio_update(&host4.audio, period, device != host4.audio_device);
       host4.audio_device = device;
    }
