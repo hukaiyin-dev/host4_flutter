@@ -2,6 +2,7 @@
 
 #include "griffin/griffin.c"
 #include <android/native_window_jni.h>
+#include "../../../../native/host4_audio.h"
 
 #define HOST4_JNI(method) Java_com_host4_libretro_RetroArchSession_##method
 #define HOST4_PLAYERS 4
@@ -127,6 +128,8 @@ static struct {
    bool presented;
    bool failed;
    uint64_t first_frame_count;
+   host4_audio_t audio;
+   int32_t audio_device;
 } host4;
 
 /* NativeActivity shutdown would exit the Launcher process. */
@@ -338,17 +341,36 @@ static bool host4_load_state(JNIEnv *env, jbyteArray state)
    return ok;
 }
 
-static bool host4_restore(JNIEnv *env)
+static void host4_check_audio(void)
 {
-   runloop_state_t *loop = runloop_state_get_ptr();
+   if (!host4_audio_due(&host4.audio))
+      return;
+   audio_driver_state_t *driver = audio_state_get_ptr();
+   if (driver->current_audio == &audio_aaudio && driver->context_audio_data)
+   {
+      aaudio_t *aa = (aaudio_t *)driver->context_audio_data;
+      int32_t device = aaudio_api.stream_get_device_id(aa->stream);
+      int32_t burst = aaudio_api.stream_get_frames_per_burst(aa->stream);
+      double period = aa->rate ? 1000.0 * burst / aa->rate : 0;
+      host4_audio_update(&host4.audio, period, device != host4.audio_device);
+      host4.audio_device = device;
+   }
+
    settings_t *settings = config_get_ptr();
    if (!audio_state_get_ptr()->context_audio_data
          && string_is_equal(settings->arrays.audio_driver, audio_aaudio.ident))
    {
       configuration_set_string(settings, settings->arrays.audio_driver, audio_opensl.ident);
       configuration_set_uint(settings, settings->uints.audio_latency, g_defaults.settings_out_latency);
+      if (host4.audio.original_ms)
+         configuration_set_bool(settings, settings->bools.audio_threaded_pipeline, host4.audio.original_threaded);
       command_event(CMD_EVENT_AUDIO_REINIT, NULL);
    }
+}
+
+static bool host4_restore(JNIEnv *env)
+{
+   runloop_state_t *loop = runloop_state_get_ptr();
    const char *audio = audio_driver_get_ident();
    if (loop->current_core_type != CORE_TYPE_PLAIN
          || !(loop->current_core.flags & RETRO_CORE_FLAG_GAME_LOADED)
@@ -380,6 +402,7 @@ static bool host4_restore(JNIEnv *env)
 static void host4_process_events(void)
 {
    JNIEnv *env = host4.env;
+   host4_check_audio();
    if (!host4.running)
    {
       if (!host4_restore(env))

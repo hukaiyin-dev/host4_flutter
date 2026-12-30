@@ -25,6 +25,7 @@ cleanup() {
 trap cleanup EXIT
 
 patch -d "$WORKTREE" -p1 < "$PATCH_FILE"
+cp "$ROOT_DIR/packages/host4_flutter_libretro/native/host4_audio.h" "$WORKTREE/ui/drivers/"
 xcodebuild \
   -workspace "$WORKTREE/pkg/apple/RetroArch.xcworkspace" \
   -scheme "RetroArch iOS Release" \
