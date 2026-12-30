@@ -9,7 +9,7 @@ typedef struct {
    int64_t next_check;
    size_t underruns;
    unsigned original_ms, target_ms, underrun_windows;
-   bool original_threaded, short_period;
+   bool original_threaded, short_period, warming_up;
 } host4_audio_t;
 
 static bool host4_audio_due(host4_audio_t *state)
@@ -37,7 +37,14 @@ static void host4_audio_update(host4_audio_t *state, double period_ms, bool rout
    {
       state->original_ms = settings->uints.audio_latency;
       state->original_threaded = settings->bools.audio_threaded_pipeline;
+      state->warming_up = true;
       route_changed = true;
+   }
+   else if (state->warming_up)
+   {
+      /* Use the first window as a baseline so startup stalls don't trigger fallback. */
+      state->underruns = count;
+      state->warming_up = false;
    }
 
    bool short_period = period_ms > 0 && period_ms <= 5.0;
