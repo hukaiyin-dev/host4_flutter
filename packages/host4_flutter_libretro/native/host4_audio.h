@@ -8,8 +8,8 @@
 typedef struct {
    int64_t next_check;
    size_t underruns;
-   unsigned original_ms, target_ms;
-   bool original_threaded, starved, short_period;
+   unsigned original_ms, target_ms, underrun_windows;
+   bool original_threaded, short_period;
 } host4_audio_t;
 
 static bool host4_audio_due(host4_audio_t *state)
@@ -21,7 +21,7 @@ static bool host4_audio_due(host4_audio_t *state)
    if (runloop_state_get_ptr()->flags & (RUNLOOP_FLAG_PAUSED |
             RUNLOOP_FLAG_FASTMOTION | RUNLOOP_FLAG_SLOWMOTION))
    {
-      state->starved = false;
+      state->underrun_windows = 0;
       state->underruns = audio_driver_get_underruns();
       return false;
    }
@@ -52,7 +52,7 @@ static void host4_audio_update(host4_audio_t *state, double period_ms, bool rout
    if (route_changed || short_period != state->short_period)
    {
       state->short_period = short_period;
-      state->underruns = count;
+      state->underrun_windows = 0;
       double fps = video_driver_get_original_fps();
       target = state->original_ms;
       /* RA still enforces any larger minimum requested by the core. */
@@ -65,19 +65,24 @@ static void host4_audio_update(host4_audio_t *state, double period_ms, bool rout
             target = (unsigned)ceil(device_ms + ring_ms);
       }
    }
+   else if (count < state->underruns)
+      state->underrun_windows = 0; /* RA reopened the driver. */
    else if (target < state->original_ms && count > state->underruns)
    {
-      /* Require two consecutive windows. A startup glitch alone should
-       * not cause another restart. Never shrink on the same route. */
-      if (state->starved)
+      /* Count affected windows, not callbacks. Two in three seconds
+       * catches intermittent stalls without reacting to one burst. */
+      if (state->underrun_windows)
       {
          /* A core's minimum may already exceed the intermediate step. */
          double actual_ms = audio_driver_get_buffer_latency_ms() + device_ms;
          target = target < 40 && actual_ms < 40
             ? MIN(40u, state->original_ms) : state->original_ms;
       }
+      else
+         state->underrun_windows = 2;
    }
-   state->starved = count > state->underruns;
+   else if (state->underrun_windows)
+      state->underrun_windows--;
    state->underruns = count;
    state->target_ms = target;
    bool threaded = target == state->original_ms && state->original_threaded;
@@ -95,7 +100,7 @@ static void host4_audio_update(host4_audio_t *state, double period_ms, bool rout
       configuration_set_bool(settings, settings->bools.audio_threaded_pipeline, state->original_threaded);
       command_event(CMD_EVENT_AUDIO_REINIT, NULL);
    }
-   state->starved = false;
+   state->underrun_windows = 0;
    state->underruns = audio_driver_get_underruns();
 }
 #endif

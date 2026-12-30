@@ -517,6 +517,8 @@ JNIEXPORT void JNICALL HOST4_JNI(notifyCommand)(JNIEnv *env, jclass type)
 
 JNIEXPORT void JNICALL HOST4_JNI(requestExit)(JNIEnv *env, jclass type)
 {
+   /* RA normally stops audio after retro_unload_game(), which can block. */
+   command_event(CMD_EVENT_AUDIO_STOP, NULL);
    command_event(CMD_EVENT_QUIT, NULL);
 }
 

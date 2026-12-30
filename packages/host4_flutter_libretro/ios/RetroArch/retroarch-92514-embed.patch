@@ -223,7 +223,7 @@ index e867c6fb..f256b32f 100644
  }
  
  - (void)applicationWillResignActive:(UIApplication *)application
-@@ -1783,6 +1794,195 @@ - (void)dealloc
+@@ -1783,6 +1794,196 @@ - (void)dealloc
  
  @end
  
@@ -318,6 +318,7 @@ index e867c6fb..f256b32f 100644
 +      return;
 +   ra_embed_stopping = true;
 +   rarch_stop_draw_observer();
++   command_event(CMD_EVENT_AUDIO_STOP, NULL);
 +   retroarch_main_quit();
 +   /* The embedded iOS entry point performs initialization and returns before
 +    * RetroArch's normal runloop can reach main_exit().  Quit marks shutdown;
