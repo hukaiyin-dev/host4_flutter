@@ -158,7 +158,7 @@ index a4b17edd..76cb4615 100644
        ui_companion_driver_wimp_quit();
        ui_companion_driver_wimp_deinit();
        main_exit(NULL);
-@@ -319,6 +327,8 @@ -(void)step:(CADisplayLink*)target API_AVAILABLE(macos(14.0), ios(3.1), tvos(3.1
+@@ -319,7 +327,12 @@ -(void)step:(CADisplayLink*)target API_AVAILABLE(macos(14.0), ios(3.1), tvos(3.1
     }
  #endif
  #if TARGET_OS_IPHONE
@@ -166,7 +166,11 @@ index a4b17edd..76cb4615 100644
 +      return;
     if ([[UIApplication sharedApplication] applicationState] != UIApplicationStateActive)
        return;
++   extern void ra_embed_check_audio(void);
++   if (ra_embed_is_active())
++      ra_embed_check_audio();
  
+    int ret = runloop_iterate();
 diff --git a/ui/drivers/ui_cocoatouch.m b/ui/drivers/ui_cocoatouch.m
 index e867c6fb..f256b32f 100644
 --- a/ui/drivers/ui_cocoatouch.m
@@ -219,10 +223,56 @@ index e867c6fb..f256b32f 100644
  }
  
  - (void)applicationWillResignActive:(UIApplication *)application
-@@ -1783,6 +1794,146 @@ - (void)dealloc
+@@ -1783,6 +1794,195 @@ - (void)dealloc
  
  @end
  
++#include "host4_audio.h"
++
++static host4_audio_t embedded_audio;
++static NSString *embedded_route;
++static double previous_period;
++static bool requested_period;
++
++static void ra_embed_restore_audio(void)
++{
++   if (requested_period)
++      [[AVAudioSession sharedInstance] setPreferredIOBufferDuration:previous_period error:nil];
++   requested_period = false;
++   embedded_route = nil;
++   embedded_audio = (host4_audio_t){0};
++}
++
++void ra_embed_check_audio(void)
++{
++   if (!host4_audio_due(&embedded_audio))
++      return;
++   AVAudioSession *session = [AVAudioSession sharedInstance];
++   AVAudioSessionPortDescription *output = session.currentRoute.outputs.firstObject;
++   NSString *route = output.UID ?: @"";
++   bool changed = ![embedded_route isEqualToString:route];
++   if (changed)
++   {
++      if (requested_period)
++         [session setPreferredIOBufferDuration:previous_period error:nil];
++      requested_period = false;
++      embedded_route = [route copy];
++      if ([output.portType isEqualToString:AVAudioSessionPortBuiltInSpeaker] ||
++          [output.portType isEqualToString:AVAudioSessionPortHeadphones])
++      {
++         previous_period = session.preferredIOBufferDuration;
++         requested_period = [session setPreferredIOBufferDuration:0.005 error:nil];
++      }
++   }
++   double period = requested_period ? session.IOBufferDuration * 1000 : 0;
++   host4_audio_update(&embedded_audio, period, changed);
++   if (requested_period && embedded_audio.target_ms == embedded_audio.original_ms)
++   {
++      [session setPreferredIOBufferDuration:previous_period error:nil];
++      requested_period = false;
++   }
++}
++
 +UIView *ra_embed_start(const char *core, const char *rom, const char *config, NSData *sram)
 +{
 +   if (embedded_instance || !core || !rom || !config)
@@ -257,6 +307,7 @@ index e867c6fb..f256b32f 100644
 +      if (core_get_memory(&memory) && memory.data && memory.size == sram.length)
 +         memcpy(memory.data, sram.bytes, memory.size);
 +   }
++   ra_embed_check_audio();
 +   rarch_start_draw_observer();
 +   return view;
 +}
@@ -272,6 +323,7 @@ index e867c6fb..f256b32f 100644
 +    * RetroArch's normal runloop can reach main_exit().  Quit marks shutdown;
 +    * main_exit is the complete driver/core/global teardown barrier. */
 +   main_exit(NULL);
++   ra_embed_restore_audio();
 +   ra_embed_clear_buttons();
 +   ra_embed_active = false;
 +   embedded_instance = nil;
@@ -290,6 +342,7 @@ index e867c6fb..f256b32f 100644
 +   ra_embed_stopping = true;
 +   rarch_stop_draw_observer();
 +   main_exit(NULL);
++   ra_embed_restore_audio();
 +   ra_embed_clear_buttons();
 +   ra_embed_active = false;
 +   embedded_instance = nil;

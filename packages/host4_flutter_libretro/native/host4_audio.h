@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#ifndef HOST4_AUDIO_H
+#define HOST4_AUDIO_H
+
+#include <features/features_cpu.h>
+
+/* Owned by the emulation loop. Never reconfigure a driver in its callback. */
+typedef struct {
+   int64_t next_check;
+   size_t underruns;
+   unsigned original_ms, target_ms;
+   bool original_threaded, starved, short_period;
+} host4_audio_t;
+
+static bool host4_audio_due(host4_audio_t *state)
+{
+   int64_t now = cpu_features_get_time_usec();
+   if (now < state->next_check)
+      return false;
+   state->next_check = now + 1000000;
+   if (runloop_state_get_ptr()->flags & (RUNLOOP_FLAG_PAUSED |
+            RUNLOOP_FLAG_FASTMOTION | RUNLOOP_FLAG_SLOWMOTION))
+   {
+      state->starved = false;
+      state->underruns = audio_driver_get_underruns();
+      return false;
+   }
+   return true;
+}
+
+static void host4_audio_update(host4_audio_t *state, double period_ms, bool route_changed)
+{
+   settings_t *settings = config_get_ptr();
+   size_t count = audio_driver_get_underruns();
+   unsigned target = state->target_ms;
+   if (!state->original_ms)
+   {
+      state->original_ms = settings->uints.audio_latency;
+      state->original_threaded = settings->bools.audio_threaded_pipeline;
+      route_changed = true;
+   }
+
+   bool short_period = period_ms > 0 && period_ms <= 5.0;
+   if (route_changed || short_period != state->short_period)
+   {
+      state->short_period = short_period;
+      state->underruns = count;
+      double fps = video_driver_get_original_fps();
+      target = state->original_ms;
+      /* Budget roughly two frames and at least six output periods.
+       * RA still enforces any larger minimum requested by the core. */
+      if (short_period && fps >= 50 && fps <= 120)
+      {
+         double budget = MAX(2000.0 / fps, period_ms * 6);
+         unsigned ms = budget > 36 ? 40 : budget > 28 ? 32 : budget > 24 ? 28 : 24;
+         target = MIN(target, ms);
+      }
+   }
+   else if (target < state->original_ms && count > state->underruns)
+   {
+      /* Require two consecutive windows. A startup glitch alone should
+       * not cause another restart. Never shrink on the same route. */
+      if (state->starved)
+         target = target < 40 ? MIN(40u, state->original_ms) : state->original_ms;
+   }
+   state->starved = count > state->underruns;
+   state->underruns = count;
+   state->target_ms = target;
+   bool threaded = target == state->original_ms && state->original_threaded;
+   if (settings->uints.audio_latency == target &&
+         settings->bools.audio_threaded_pipeline == threaded)
+      return;
+
+   configuration_set_uint(settings, settings->uints.audio_latency, target);
+   configuration_set_bool(settings, settings->bools.audio_threaded_pipeline, threaded);
+   command_event(CMD_EVENT_AUDIO_REINIT, NULL);
+   if (!audio_state_get_ptr()->context_audio_data && target != state->original_ms)
+   {
+      state->target_ms = state->original_ms;
+      configuration_set_uint(settings, settings->uints.audio_latency, state->original_ms);
+      configuration_set_bool(settings, settings->bools.audio_threaded_pipeline, state->original_threaded);
+      command_event(CMD_EVENT_AUDIO_REINIT, NULL);
+   }
+   state->starved = false;
+   state->underruns = audio_driver_get_underruns();
+}
+#endif

@@ -1,8 +1,13 @@
 # Android native build
 
 Pantas discovers this plugin through Flutter. The Android build uses
-`src/main/cpp/Android.mk` to build `libhost4_retroarch.so` (arm64, GLES2/EGL,
-OpenSL ES and dynamic cores).
+`src/main/cpp/Android.mk` to build `libhost4_retroarch.so` (`armeabi-v7a` and `arm64-v8a`, GLES2/EGL,
+AAudio, OpenSL ES and dynamic cores).
+
+Host4 supplies an explicit configuration, so it imports RetroArch's Android
+device defaults for audio only. The pinned revision prefers AAudio from API 27
+and loads it at runtime. If AAudio fails to open at startup, Host4 asks
+RetroArch to retry with OpenSL ES before presenting the first frame.
 
 ## Checkout and build
 
@@ -28,11 +33,22 @@ When upgrading, fetch the desired upstream revision, check it out in the
 submodule and review the upstream build and driver changes. Build the plugin
 and Launcher and verify the packaged libraries before staging the new gitlink.
 
-## Android arm64 cores supplied by Pantas
+## Pantas core delivery
 
-Pantas selects cores at build time by placing them in
-`android/app/src/main/jniLibs/arm64-v8a/lib<core>_libretro.so` in the Launcher repository.
-Both Android flavors use this directory. The table below records the original
+When Pantas supplies its own core directories or sets `-PcoreDelivery`, the
+plugin omits its prebuilt C++ runtime and packages the NDK shared C++ runtime for
+both ABIs. For a universal build use `-Ptarget-platform=android-arm,android-arm64`.
+The application loads only cores matching the process ABI.
+
+- For `bundled`, populate `libretro_cores/android/<abi>/lib<core>_libretro.so`
+  in the Pantas checkout for each ABI.
+- For `local`, `ra` and `company`, provide `libretro_cores/catalog/pantas-cores.txt`
+  for ARM64 and `pantas-cores-armeabi-v7a.txt` in the same folder for ARM32.
+  Each line contains a core ID, a space and the SHA-256 of the uncompressed library.
+
+## Historical Android arm64 core checksums
+
+The plugin does not bundle emulator cores. The table below records the original
 Buildbot downloads and their SHA-256 values for a subset of cores.
 
 Versions come from each core’s `retro_get_system_info().library_version` on PHN110. Download dates record when the project acquired the binary.

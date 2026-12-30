@@ -2,6 +2,7 @@ package com.host4.libretro;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.os.Process;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -29,9 +30,10 @@ final class BundledCore {
         List<String> apks = new ArrayList<>();
         apks.add(app.sourceDir);
         if (app.splitSourceDirs != null) Collections.addAll(apks, app.splitSourceDirs);
+        String abi = Process.is64Bit() ? "arm64-v8a" : "armeabi-v7a";
         for (String apkPath : apks) {
             try (ZipFile apk = new ZipFile(apkPath)) {
-                ZipEntry entry = apk.getEntry("lib/arm64-v8a/" + filename);
+                ZipEntry entry = apk.getEntry("lib/" + abi + "/" + filename);
                 if (entry == null) continue;
                 File directory = new File(context.getCodeCacheDir(),
                         "host4-cores/" + Long.toHexString(entry.getCrc()));

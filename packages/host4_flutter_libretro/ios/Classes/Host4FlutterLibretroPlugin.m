@@ -196,7 +196,6 @@ static int Host4LibretroButtonId(NSString *button);
          "savefile_directory = \"%@\"\n"
          "savestate_directory = \"%@\"\n"
          "video_driver = \"gl\"\n"
-         "audio_driver = \"coreaudio\"\n"
          "input_driver = \"cocoa\"\n"
          "input_joypad_driver = \"mfi\"\n"
          "config_save_on_exit = \"false\"\n"
